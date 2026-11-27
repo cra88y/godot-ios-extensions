@@ -37,8 +37,8 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 
 	/// Called when a product is purchased — (productID: String, jwsRepresentation: String, transactionId: String, originalTransactionId: String)
 	@Signal var productPurchased: SignalWithArguments<String, String, String, String>
-	/// Called when a purchase is revoked — (productID: String, revocationDateMs: String, revocationReason: String, transactionId: String)
-	@Signal var productRevoked: SignalWithArguments<String, String, String, String>
+	/// Called when a purchase is revoked — (productID: String, revocationDateMs: String, revocationReason: String, transactionId: String, originalTransactionId: String)
+	@Signal var productRevoked: SignalWithArguments<String, String, String, String, String>
 
 	private(set) var productIDs: [String] = []
 
@@ -72,15 +72,21 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 
 			// Sweep unfinished transactions from prior crashed sessions
 			for await result in Transaction.unfinished {
+				let transaction: Transaction
+				switch result {
+				case .verified(let t): transaction = t
+				case .unverified(let t, _): transaction = t
+				}
 				do {
-					let (transaction, jws, txId, origTxId) = try self.extractVerified(result)
+					let (_, jws, txId, origTxId) = try self.extractVerified(result)
 					if transaction.revocationDate == nil {
 						await MainActor.run {
 							self.productPurchased.emit(transaction.productID, jws, txId, origTxId)
 						}
 					}
 				} catch {
-					GD.pushWarning("Unfinished transaction failed verification")
+					GD.pushWarning("Unfinished transaction failed verification, purging zombie")
+					await transaction.finish()
 				}
 			}
 
@@ -210,7 +216,12 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 	func getProducts(identifiers: [String], onComplete: Callable) {
 		Task {
 			do {
-				let storeProducts: [Product] = try await Product.products(for: identifiers)
+				let storeProducts: [Product]
+				if self.products.count > 0 {
+					storeProducts = self.products.filter { identifiers.contains($0.id) }
+				} else {
+					storeProducts = try await Product.products(for: identifiers)
+				}
 				var products = VariantArray()
 
 				for storeProduct: Product in storeProducts {
@@ -330,6 +341,36 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 		}
 	}
 
+	/// Manually iterate over Transaction.unfinished and re-emit productPurchased for any un-finished
+	/// transactions. This is critical for recovering consumables that failed to sync with the server
+	/// due to network errors, because currentEntitlements does NOT return consumables.
+	///
+	/// - Parameter onComplete: Callback with parameter: (error: Variant) -> (error: Int)
+	@Callable(autoSnakeCase: true)
+	func sweepUnfinishedTransactions(onComplete: Callable) {
+		Task {
+			for await result in Transaction.unfinished {
+				let transaction: Transaction
+				switch result {
+				case .verified(let t): transaction = t
+				case .unverified(let t, _): transaction = t
+				}
+				do {
+					let (_, jws, txId, origTxId) = try self.extractVerified(result)
+					if transaction.revocationDate == nil {
+						await MainActor.run {
+							self.productPurchased.emit(transaction.productID, jws, txId, origTxId)
+						}
+					}
+				} catch {
+					GD.pushWarning("Unfinished transaction failed verification during sweep, purging zombie")
+					await transaction.finish()
+				}
+			}
+			onComplete.callDeferred(Variant(OK))
+		}
+	}
+
 	/// Get the current app environment
 	///
 	/// NOTE: On iOS 16 this might display a system prompt that asks users to authenticate
@@ -345,12 +386,12 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 					case .verified(let appTransaction):
 						onComplete.callDeferred(
 							Variant(AppTransactionError.ok.rawValue),
-							Variant(appTransaction.environment.rawValue)
+							Variant(appTransaction.environment.rawValue.lowercased())
 						)
 					case .unverified(let appTransaction, let verificationError):
 						onComplete.callDeferred(
 							Variant(AppTransactionError.unverified.rawValue),
-							Variant(appTransaction.environment.rawValue)
+							Variant(appTransaction.environment.rawValue.lowercased())
 						)
 					}
 				} catch {
@@ -403,7 +444,12 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 		Task {
 			var found = false
 			for await result in Transaction.unfinished {
-				guard case .verified(let transaction) = result else { continue }
+				let transaction: Transaction
+				switch result {
+				case .verified(let t): transaction = t
+				case .unverified(let t, _): transaction = t
+				}
+				
 				if String(transaction.id) == transactionId {
 					await transaction.finish()
 					found = true
@@ -474,8 +520,13 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 	func listenForTransactions() -> Task<Void, Error> {
 		return Task.detached {
 			for await result: VerificationResult<Transaction> in Transaction.updates {
+				let transaction: Transaction
+				switch result {
+				case .verified(let t): transaction = t
+				case .unverified(let t, _): transaction = t
+				}
 				do {
-					let (transaction, jws, txId, origTxId) = try self.extractVerified(result)
+					let (_, jws, txId, origTxId) = try self.extractVerified(result)
 
 					if transaction.revocationDate == nil {
 						// Purchased — update status but defer finish until server validation
@@ -484,7 +535,7 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 							self.productPurchased.emit(transaction.productID, jws, txId, origTxId)
 						}
 					} else {
-						// Revoked — do NOT finish; let Apple handle cleanup
+						// Revoked — finish immediately as per StoreKit 2 best practices
 						guard let revDate = transaction.revocationDate else {
 							GD.pushWarning("Revocation signal fired but revocationDate is nil")
 							continue
@@ -497,11 +548,13 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 							revReason = ""
 						}
 						await MainActor.run {
-							self.productRevoked.emit(transaction.productID, revDateMs, revReason, txId)
+						        self.productRevoked.emit(transaction.productID, revDateMs, revReason, txId, origTxId)
 						}
+						await transaction.finish()
 					}
 				} catch {
-					GD.pushWarning("Transaction failed verification")
+					GD.pushWarning("Transaction failed verification, purging zombie")
+					await transaction.finish()
 				}
 			}
 		}
