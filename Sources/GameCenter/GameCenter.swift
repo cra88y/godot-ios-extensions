@@ -112,7 +112,8 @@ class GameCenter: RefCounted, GKInviteEventListener {
 				GKLocalPlayer.local.register(self.challengeDelegate!)
 			}
 
-			var player = GameCenterPlayerLocal(GKLocalPlayer.local)
+			let player = GameCenterPlayerLocal(GKLocalPlayer.local)
+			self.player = player
 			onComplete.callDeferred(Variant(OK), Variant(player))
 		}
 
@@ -133,7 +134,8 @@ class GameCenter: RefCounted, GKInviteEventListener {
 				GKLocalPlayer.local.register(self.challengeDelegate!)
 			}
 
-			var player = GameCenterPlayerLocal(GKLocalPlayer.local)
+			let player = GameCenterPlayerLocal(GKLocalPlayer.local)
+			self.player = player
 			onComplete.callDeferred(Variant(OK), Variant(player))
 		}
 
@@ -159,7 +161,8 @@ class GameCenter: RefCounted, GKInviteEventListener {
 				GKLocalPlayer.local.register(self.challengeDelegate!)
 			}
 
-			var player = GameCenterPlayerLocal(GKLocalPlayer.local)
+			let player = GameCenterPlayerLocal(GKLocalPlayer.local)
+			self.player = player
 			onComplete.callDeferred(Variant(OK), Variant(player))
 		}
 

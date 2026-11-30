@@ -19,7 +19,7 @@ extension GameCenter {
 			onComplete.callDeferred(Variant(GameCenterError.notAvailable.rawValue), nil)
 			return
 		}
-		guard index >= 0 || index < invites.count else {
+		guard index >= 0 && index < invites.count else {
 			onComplete.callDeferred(Variant(GameCenterError.notAvailable.rawValue), nil)
 			return
 		}
@@ -59,7 +59,7 @@ extension GameCenter {
 			return false
 		}
 
-		guard index >= 0 || index < invites.count else {
+		guard index >= 0 && index < invites.count else {
 			return false
 		}
 
@@ -76,7 +76,7 @@ extension GameCenter {
 			return nil
 		}
 
-		guard index >= 0 || index < invites.count else {
+		guard index >= 0 && index < invites.count else {
 			return nil
 		}
 
