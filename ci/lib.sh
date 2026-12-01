@@ -12,7 +12,7 @@ fail() {
 }
 
 # The first framework bundle named $1 under the given roots, or nothing.
-# Output paths differ between xcodebuild, swift build and the artifact cache, so search rather than hardcode.
+# Output paths differ between xcodebuild, swift build and SwiftPM's binary artifacts directory, so search rather than hardcode.
 find_framework() {
 	local name=$1
 	shift
