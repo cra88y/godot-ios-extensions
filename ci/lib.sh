@@ -3,7 +3,7 @@
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 PLUGINS=$(ls Sources)
-SWIFTGODOT_FRAMEWORKS="SwiftGodot SwiftGodotRuntime"
+SWIFTGODOT_FRAMEWORKS="SwiftGodotRuntime"
 FAILED=0
 
 fail() {

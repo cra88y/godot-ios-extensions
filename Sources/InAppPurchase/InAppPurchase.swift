@@ -1,5 +1,5 @@
 import StoreKit
-@preconcurrency import SwiftGodot
+@preconcurrency import SwiftGodotRuntime
 
 #initSwiftExtension(
 	cdecl: "swift_entry_point",

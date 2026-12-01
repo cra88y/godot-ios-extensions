@@ -1,5 +1,5 @@
 import GameKit
-import SwiftGodot
+import SwiftGodotRuntime
 
 extension GameCenter {
 
@@ -14,20 +14,14 @@ extension GameCenter {
 	///
 	/// - Parameters:
 	///   - onComplete: Callback with parameters: (error: Variant, friends: Variant) -> (error: Int, friends: [``GameCenterPlayer``])
-	///   - includeImages: If true images will be loaded for each player
-	func loadFriends(onComplete: Callable, includeImages: Bool = true) {
+	func loadFriends(onComplete: Callable) {
 		Task {
 			do {
 				var players = VariantArray()
 				self.friends = try await GKLocalPlayer.local.loadFriends()
 
 				for friend in self.friends ?? [] {
-					var player = GameCenterPlayer(friend)
-					if includeImages, let image = try? await friend.loadImage(size: .small) {
-						player.profilePicture = image
-					}
-
-					players.append(Variant(player))
+					players.append(Variant(GameCenterPlayer(friend)))
 				}
 
 				onComplete.callDeferred(Variant(OK), Variant(players))
@@ -43,19 +37,14 @@ extension GameCenter {
 	///
 	/// - Parameters:
 	///	  - onComplete: Callback with parameters: (error: Variant, players: Variant) -> (error: Int, players: [``GameCenterPlayer``])
-	///   - includeImages: If true images will be loaded for each player
-	func loadRecentPlayers(onComplete: Callable, includeImages: Bool = true) {
+	func loadRecentPlayers(onComplete: Callable) {
 		Task {
 			do {
 				var players = VariantArray()
 				let recentPlayers = try await GKLocalPlayer.local.loadRecentPlayers()
 
 				for recentPlayer in recentPlayers {
-					var player = GameCenterPlayer(recentPlayer)
-					if includeImages, let image = try? await recentPlayer.loadImage(size: .small) {
-						player.profilePicture = image
-					}
-					players.append(Variant(player))
+					players.append(Variant(GameCenterPlayer(recentPlayer)))
 				}
 
 				onComplete.callDeferred(Variant(OK), Variant(players))
@@ -67,43 +56,13 @@ extension GameCenter {
 		}
 	}
 
-	/// Load the profile picture of the given gamePlayerID.
-	/// > NOTE: Only works on friends
-	///
-	/// - Parameters
-	/// 	- onComplete: Callback with parameters: (error: Variant, data: Variant) -> (error: Int, data: Image)
-	func loadFriendPicture(gamePlayerID: String, onComplete: Callable) {
-		if friends == nil {
-			loadFriends(onComplete: Callable(), includeImages: false)
-		}
-
-		Task {
-			do {
-				if self.friends == nil {
-					try await updateFriends()
-				}
-
-				if let friend = self.friends?.first(where: { $0.gamePlayerID == gamePlayerID }) {
-					let image = try await friend.loadImage(size: .small)
-					onComplete.callDeferred(Variant(OK), Variant(image))
-				} else {
-					GD.pushError("Found no friend with id: \(gamePlayerID)")
-					onComplete.callDeferred(Variant(FriendsError.noSuchFriend.rawValue), nil)
-				}
-			} catch {
-				GD.pushError("Failed to load friend picture. \(error)")
-				onComplete.callDeferred(Variant(GameCenterError.failedToLoadPicture.rawValue), nil)
-			}
-		}
-	}
-
 	/// Check for permission to load friends.
 	///
 	/// Usage:
 	/// ```python
 	///	game_center.canAccessFriends(func(error: Variant, data: Variant) -> void:
 	///		if error == OK:
-	///			var friendPhoto:Image = data as Image
+	///			var authorized: bool = data == 3
 	///	)
 	///	```
 	///

@@ -1,5 +1,5 @@
 import GameKit
-import SwiftGodot
+import SwiftGodotRuntime
 
 #if canImport(Foundation)
 import Foundation
@@ -17,9 +17,8 @@ class GameCenterLeaderboardEntry: RefCounted {
 	@Export var player: GameCenterPlayer?
 
 	@Export var date: Double?
-	@Export var image: Image?
 
-	convenience init(entry: GKLeaderboard.Entry, image: Image? = nil, excludeDate: Bool = false) {
+	convenience init(entry: GKLeaderboard.Entry, excludeDate: Bool = false) {
 		self.init()
 
 		self.context = entry.context
@@ -29,7 +28,6 @@ class GameCenterLeaderboardEntry: RefCounted {
 		self.score = entry.score
 
 		self.player = GameCenterPlayer(entry.player)
-		self.image = image
 
 		#if canImport(Foundation)
 		// In order to read Date we need foundation, otherwise we crash

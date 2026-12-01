@@ -1,5 +1,5 @@
 import GameKit
-import SwiftGodot
+import SwiftGodotRuntime
 
 /// Holds player data in a Godot friendly format
 @Godot
@@ -12,7 +12,6 @@ class GameCenterPlayer: RefCounted {
 
 	@Export var isInvitable: Bool = false
 
-	@Export var profilePicture: Image?
 
 	/// Deprecated, use gamePlayerID instead. This is however needed for backwards compatibility
 	@Export var playerID: String = ""

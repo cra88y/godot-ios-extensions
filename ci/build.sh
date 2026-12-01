@@ -24,14 +24,22 @@ collect_frameworks() {
 	done
 }
 
+# Keeps only what loading needs, so verify-ios.sh checks exactly the binaries that ship.
+# Module interfaces and ABI dumps serve compiling against a framework and outweigh the prebuilt binaries;
+# local symbols are most of each binary and only exported ones are needed to link. The signature this
+# invalidates is replaced when the client's export embeds and signs the frameworks.
+slim_ios_frameworks() {
+	for fw in "$out"/*.framework; do
+		rm -rf "$fw/Modules"
+		strip -x "$fw/$(basename "$fw" .framework)"
+	done
+}
+
 package_ios() {
 	local stage=out/package deps=""
 	rm -rf "$stage" out/godot-ios-extensions-ios.zip
 	mkdir -p "$stage/ios"
 	cp -R "$out"/*.framework "$stage/ios/"
-	# Swift module interfaces and ABI dumps are for compiling against a framework, not loading it;
-	# in the prebuilt SwiftGodot they are larger than the binaries.
-	rm -rf "$stage"/ios/*.framework/Modules
 	for name in $SWIFTGODOT_FRAMEWORKS; do
 		deps="$deps${deps:+, }\"ios/$name.framework\" : \"\""
 	done
@@ -65,7 +73,7 @@ ios)
 		-skipMacroValidation \
 		-quiet
 	collect_frameworks .build/ios/Build/Products/Release-iphoneos $PLUGINS $SWIFTGODOT_FRAMEWORKS
-	[ $FAILED = 0 ] && package_ios
+	[ $FAILED = 0 ] && slim_ios_frameworks && package_ios
 	;;
 macos)
 	swift build -c release --scratch-path .build/macos

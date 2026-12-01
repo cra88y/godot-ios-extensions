@@ -1,5 +1,5 @@
 import GameKit
-import SwiftGodot
+import SwiftGodotRuntime
 
 #if canImport(UIKit)
 import UIKit
@@ -9,7 +9,6 @@ import UIKit
 	cdecl: "swift_entry_point",
 	types: [
 		GameCenter.self,
-		GameCenterMultiplayerPeer.self,
 		GameCenterPlayer.self,
 		GameCenterPlayerLocal.self,
 		GameCenterLeaderboardEntry.self,
@@ -30,7 +29,6 @@ class GameCenter: RefCounted, GKInviteEventListener {
 		case notAvailable = 3
 		case failedToAuthenticate = 4
 		case failedToFetchAuthData = 5 // Add this
-		case failedToLoadPicture = 8
 	}
 	@Signal var logMessage: SignalWithArguments<String>
 
@@ -228,23 +226,6 @@ class GameCenter: RefCounted, GKInviteEventListener {
         }
     }
 
-
-	/// Load the profile picture of the authenticated player.
-	///
-	/// - Parameters:
-	/// 	- onComplete: Callback with parameter: (error: Variant, data: Variant) -> (error: Int, data: Image)
-	func loadProfilePicture(onComplete: Callable) {
-		Task {
-			do {
-				let image = try await GKLocalPlayer.local.loadImage(size: .small)
-				onComplete.callDeferred(Variant(OK), Variant(image))
-			} catch {
-				GD.pushError("Failed to load profile picture. \(error)")
-				onComplete.callDeferred(Variant(GameCenterError.failedToLoadPicture.rawValue), nil)
-			}
-		}
-	}
-
 	// MARK: UI Overlays
 
 	/// Show GameCenter dashboard overlay.
@@ -300,11 +281,6 @@ class GameCenter: RefCounted, GKInviteEventListener {
     func generate_server_auth_data(onComplete: Callable) {
         generateServerAuthData(onComplete: onComplete)
     }
-
-	@Callable
-	func load_profile_picture(onComplete: Callable) {
-		loadProfilePicture(onComplete: onComplete)
-	}
 
 	@Callable
 	func show_profile_overlay(onClose: Callable) {
@@ -403,18 +379,13 @@ class GameCenter: RefCounted, GKInviteEventListener {
 	// MARK: Friends
 
 	@Callable
-	func load_friends(includeImages: Bool, onComplete: Callable) {
-		loadFriends(onComplete: onComplete, includeImages: includeImages)
+	func load_friends(onComplete: Callable) {
+		loadFriends(onComplete: onComplete)
 	}
 
 	@Callable
-	func load_recent_players(includeImages: Bool, onComplete: Callable) {
-		loadRecentPlayers(onComplete: onComplete, includeImages: includeImages)
-	}
-
-	@Callable
-	func load_friend_picture(gamePlayerID: String, onComplete: Callable) {
-		loadFriendPicture(gamePlayerID: gamePlayerID, onComplete: onComplete)
+	func load_recent_players(onComplete: Callable) {
+		loadRecentPlayers(onComplete: onComplete)
 	}
 
 	@Callable

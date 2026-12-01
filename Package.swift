@@ -46,6 +46,8 @@ let package = Package(
 	// MARK: Dependencies
 	dependencies: [
 		// Prebuilt XCFrameworks plus a prebuilt macro plugin: neither SwiftGodot nor swift-syntax compiles here.
+		// The plugins link only SwiftGodotRuntime (core variants, Object, RefCounted); the full Godot API binding
+		// is the bulk of SwiftGodot's size and nothing here calls it.
 		.package(url: "https://github.com/migueldeicaza/SwiftGodotBinary", exact: "0.99.2")
 	],
 
@@ -53,27 +55,27 @@ let package = Package(
 	targets: [
 		.target(
 			name: "Bonjour",
-			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "GameCenter",
-			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "Haptics",
-			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "InAppPurchase",
-			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "Settings",
-			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 	]
