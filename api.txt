@@ -1,3 +1,6 @@
+Display : RefCounted
+	method get_interface_orientation() -> int
+	signal interface_orientation_changed(int)
 GameCenter : RefCounted
 	method authenticate(Callable) -> void
 	method can_access_friends(Callable) -> void

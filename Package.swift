@@ -22,6 +22,11 @@ let package = Package(
 			targets: ["Bonjour"]
 		),
 		.library(
+			name: "Display",
+			type: .dynamic,
+			targets: ["Display"]
+		),
+		.library(
 			name: "GameCenter",
 			type: .dynamic,
 			targets: ["GameCenter"]
@@ -55,6 +60,11 @@ let package = Package(
 	targets: [
 		.target(
 			name: "Bonjour",
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
+			swiftSettings: swiftSettings
+		),
+		.target(
+			name: "Display",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
