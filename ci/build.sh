@@ -1,5 +1,5 @@
 #!/bin/bash
-# Builds every plugin in Sources/ and collects it with the prebuilt SwiftGodot frameworks it links into out/<platform>.
+# Builds every plugin in Sources/ and collects it with the prebuilt SwiftGodotRuntime it links into out/<platform>.
 # The iOS build is also zipped in the addons layout the .gdextension paths expect, so adopting it is a straight copy.
 set -euo pipefail
 source "$(dirname "$0")/lib.sh"

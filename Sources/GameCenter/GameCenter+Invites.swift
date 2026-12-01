@@ -71,18 +71,6 @@ extension GameCenter {
 
 	// MARK: Internal
 
-	func getInvite(withIndex index: Int) -> GKInvite? {
-		guard var invites = self.invites else {
-			return nil
-		}
-
-		guard index >= 0 && index < invites.count else {
-			return nil
-		}
-
-		return invites[index]
-	}
-
 	func player(_ player: GKPlayer, didAccept invite: GKInvite) {
 		GD.print("[GameCenter] Invite accepted: \(invite)")
 

@@ -28,7 +28,7 @@ class GameCenter: RefCounted, GKInviteEventListener {
 		case notAuthenticated = 2
 		case notAvailable = 3
 		case failedToAuthenticate = 4
-		case failedToFetchAuthData = 5 // Add this
+		case failedToFetchAuthData = 5
 	}
 	@Signal var logMessage: SignalWithArguments<String>
 
@@ -57,20 +57,17 @@ class GameCenter: RefCounted, GKInviteEventListener {
 	var viewController: GameCenterViewController = GameCenterViewController()
 	#endif
 
-	static var instance: GameCenter?
 	var authenticatedPlayer: GameCenterPlayerLocal?
 
 	var inviteDelegate: InviteDelegate?
 	var challengeDelegate: ChallengeDelegate?
 
-	internal(set) var friends: [GKPlayer]?
 	internal(set) var invites: [GKInvite]?
 	internal(set) var achievements: [GKAchievement]?
 	internal(set) var achievementDescriptions: [GKAchievementDescription]?
 
 	required init(_ context: InitContext) {
 		super.init(context)
-		GameCenter.instance = self
 		inviteDelegate = InviteDelegate(withDelegate: self)
 		challengeDelegate = ChallengeDelegate(withDelegate: self)
 	}

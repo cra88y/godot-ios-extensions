@@ -20,11 +20,9 @@ GameCenter : RefCounted
 	method is_authenticated() -> bool
 	method issue_score_challenge(String, Array, String, Callable) -> void
 	method load_challengable_players(Callable) -> void
-	method load_friend_picture(String, Callable) -> void
-	method load_friends(bool, Callable) -> void
-	method load_profile_picture(Callable) -> void
+	method load_friends(Callable) -> void
 	method load_received_challenges(Callable) -> void
-	method load_recent_players(bool, Callable) -> void
+	method load_recent_players(Callable) -> void
 	method remove_invite(int) -> bool
 	method report_achievement_progress(Callable) -> void
 	method reset_achievements(Callable) -> void
@@ -97,58 +95,39 @@ GameCenterLeaderboardEntry : RefCounted
 	method get_context() -> Variant
 	method get_date() -> Variant
 	method get_formatted_score() -> String
-	method get_image() -> Image
 	method get_player() -> GameCenterPlayer
 	method get_rank() -> int
 	method get_score() -> int
 	method set_context(Variant) -> void
 	method set_date(Variant) -> void
 	method set_formatted_score(String) -> void
-	method set_image(Image) -> void
 	method set_player(GameCenterPlayer) -> void
 	method set_rank(int) -> void
 	method set_score(int) -> void
 	property context: Variant
 	property date: Variant
 	property formatted_score: String
-	property image: Image
 	property player: GameCenterPlayer
 	property rank: int
 	property score: int
-GameCenterMultiplayerPeer : MultiplayerPeerExtension
-	method cancel_invite(String) -> void
-	method cancel_invites() -> void
-	method get_local_player_id() -> int
-	method get_player_activity(Callable) -> void
-	method invite_players(Array) -> void
-	method join_game(int) -> void
-	method start_matchmaking(int, int, int, int) -> void
-	method stop_matchmaking() -> void
-	signal host_changed(int, int)
-	signal invite_status_updated(int, String)
-	signal matchmaking_status_updated(int)
-	signal server_created()
 GameCenterPlayer : RefCounted
 	method get_alias() -> String
 	method get_display_name() -> String
 	method get_game_player_id() -> String
 	method get_is_invitable() -> bool
 	method get_player_id() -> String
-	method get_profile_picture() -> Image
 	method get_team_player_id() -> String
 	method set_alias(String) -> void
 	method set_display_name(String) -> void
 	method set_game_player_id(String) -> void
 	method set_is_invitable(bool) -> void
 	method set_player_id(String) -> void
-	method set_profile_picture(Image) -> void
 	method set_team_player_id(String) -> void
 	property alias: String
 	property display_name: String
 	property game_player_id: String
 	property is_invitable: bool
 	property player_id: String
-	property profile_picture: Image
 	property team_player_id: String
 GameCenterPlayerLocal : RefCounted
 	method get_alias() -> String

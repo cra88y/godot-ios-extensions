@@ -7,7 +7,6 @@ extension GameCenter {
 		case friendAccessRestricted = 1
 		case failedToLoadFriends = 2
 		case failedToLoadRecentPlayers = 3
-		case noSuchFriend = 4
 	}
 
 	/// Load the friends of the authenticated player.
@@ -18,9 +17,9 @@ extension GameCenter {
 		Task {
 			do {
 				var players = VariantArray()
-				self.friends = try await GKLocalPlayer.local.loadFriends()
+				let friends = try await GKLocalPlayer.local.loadFriends()
 
-				for friend in self.friends ?? [] {
+				for friend in friends {
 					players.append(Variant(GameCenterPlayer(friend)))
 				}
 
@@ -111,15 +110,5 @@ extension GameCenter {
 			GD.pushError("Error showing friend request creator: \(error)")
 		}
 		#endif
-	}
-
-	// MARK: Internal
-
-	func updateFriends() async throws {
-		if GKLocalPlayer.local.isAuthenticated {
-			self.friends = try await GKLocalPlayer.local.loadFriends()
-		} else {
-			throw GKError(.notAuthenticated)
-		}
 	}
 }

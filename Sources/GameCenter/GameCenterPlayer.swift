@@ -12,7 +12,6 @@ class GameCenterPlayer: RefCounted {
 
 	@Export var isInvitable: Bool = false
 
-
 	/// Deprecated, use gamePlayerID instead. This is however needed for backwards compatibility
 	@Export var playerID: String = ""
 
