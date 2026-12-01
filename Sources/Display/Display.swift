@@ -28,12 +28,15 @@ class Display: RefCounted {
 	private var lastOrientation = 0
 	#endif
 
+	// Godot calls in on its main loop, which on iOS is UIKit's main thread.
 	@Callable(autoSnakeCase: true)
 	func getInterfaceOrientation() -> Int {
 		#if canImport(UIKit)
-		guard let scene = Self.activeScene() else { return 0 }
-		observe(scene)
-		return scene.interfaceOrientation.rawValue
+		return MainActor.assumeIsolated {
+			guard let scene = Self.activeScene() else { return 0 }
+			observe(scene)
+			return scene.effectiveGeometry.interfaceOrientation.rawValue
+		}
 		#else
 		return 0
 		#endif
@@ -41,13 +44,14 @@ class Display: RefCounted {
 
 	#if canImport(UIKit)
 	// Attached on first query rather than in init, since the scene may not be connected when Godot constructs us.
+	@MainActor
 	private func observe(_ scene: UIWindowScene) {
 		guard observation == nil else { return }
-		lastOrientation = scene.interfaceOrientation.rawValue
+		lastOrientation = scene.effectiveGeometry.interfaceOrientation.rawValue
 		observation = scene.observe(\.effectiveGeometry, options: [.new]) { [weak self] scene, _ in
 			DispatchQueue.main.async {
 				guard let self else { return }
-				let orientation = scene.interfaceOrientation.rawValue
+				let orientation = scene.effectiveGeometry.interfaceOrientation.rawValue
 				guard orientation != self.lastOrientation else { return }
 				self.lastOrientation = orientation
 				self.interfaceOrientationChanged.emit(orientation)
@@ -55,6 +59,7 @@ class Display: RefCounted {
 		}
 	}
 
+	@MainActor
 	private static func activeScene() -> UIWindowScene? {
 		let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
 		return scenes.first { $0.activationState == .foregroundActive } ?? scenes.first
