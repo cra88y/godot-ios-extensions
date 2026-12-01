@@ -27,14 +27,14 @@ for plugin in $PLUGINS; do
 	printf '[configuration]\nentry_symbol = "swift_entry_point"\ncompatibility_minimum = "4.7"\n\n[libraries]\nmacos = "macos/lib%s.dylib"\n' "$plugin" > "$proj/$plugin.gdextension"
 	echo "res://$plugin.gdextension" >> "$proj/.godot/extension_list.cfg"
 done
-cp ci/api_dump.gd "$proj/"
+cp ci/dump_api.gd "$proj/"
 
 curl -fsSL -o "out/$godot_zip" "$godot_url/$godot_zip"
 curl -fsSL -o out/godot-sha512.txt "$godot_url/SHA512-SUMS.txt"
 (cd out && grep "  $godot_zip\$" godot-sha512.txt | shasum -a 512 -c -)
 unzip -q -o "out/$godot_zip" -d out/godot
 
-out/godot/Godot.app/Contents/MacOS/Godot --headless --path "$proj" --script res://api_dump.gd
+out/godot/Godot.app/Contents/MacOS/Godot --headless --path "$proj" --script res://dump_api.gd
 cp "$proj/api.txt" out/api.txt
 
 if [ ! -f api.txt ]; then

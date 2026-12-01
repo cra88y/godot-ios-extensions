@@ -60,7 +60,7 @@ class GameCenter: RefCounted, GKInviteEventListener {
 	#endif
 
 	static var instance: GameCenter?
-	var player: GameCenterPlayerLocal?
+	var authenticatedPlayer: GameCenterPlayerLocal?
 
 	var inviteDelegate: InviteDelegate?
 	var challengeDelegate: ChallengeDelegate?
@@ -85,8 +85,8 @@ class GameCenter: RefCounted, GKInviteEventListener {
 	/// 	- onComplete: Callback with parameter: (error: Variant, data: Variant) -> (error: Int, data: ``GameCenterPlayerLocal``)
 	@Callable(autoSnakeCase: true)
 	public func authenticate(onComplete: Callable = Callable()) {
-		if GKLocalPlayer.local.isAuthenticated && self.player != nil {
-			onComplete.call(Variant(OK), Variant(self.player!))
+		if GKLocalPlayer.local.isAuthenticated && self.authenticatedPlayer != nil {
+			onComplete.call(Variant(OK), Variant(self.authenticatedPlayer!))
 			return
 		}
 
@@ -113,7 +113,7 @@ class GameCenter: RefCounted, GKInviteEventListener {
 			}
 
 			let player = GameCenterPlayerLocal(GKLocalPlayer.local)
-			self.player = player
+			self.authenticatedPlayer = player
 			onComplete.callDeferred(Variant(OK), Variant(player))
 		}
 
@@ -135,7 +135,7 @@ class GameCenter: RefCounted, GKInviteEventListener {
 			}
 
 			let player = GameCenterPlayerLocal(GKLocalPlayer.local)
-			self.player = player
+			self.authenticatedPlayer = player
 			onComplete.callDeferred(Variant(OK), Variant(player))
 		}
 
@@ -162,7 +162,7 @@ class GameCenter: RefCounted, GKInviteEventListener {
 			}
 
 			let player = GameCenterPlayerLocal(GKLocalPlayer.local)
-			self.player = player
+			self.authenticatedPlayer = player
 			onComplete.callDeferred(Variant(OK), Variant(player))
 		}
 
@@ -186,12 +186,12 @@ class GameCenter: RefCounted, GKInviteEventListener {
 	/// - Parameters:
 	/// 	- onComplete: Callback with parameter: (error: Variant, data: Variant) -> (error: Int, data: ``GameCenterPlayerLocal``)
 	func getLocalPlayer(onComplete: Callable) {
-		guard GKLocalPlayer.local.isAuthenticated && self.player != nil else {
+		guard GKLocalPlayer.local.isAuthenticated && self.authenticatedPlayer != nil else {
 			onComplete.call(Variant(GameCenterError.notAuthenticated.rawValue), nil)
 			return
 		}
 
-		onComplete.call(Variant(OK), Variant(self.player!))
+		onComplete.call(Variant(OK), Variant(self.authenticatedPlayer!))
 		}
 
 	/// Generates the necessary data to perform server-side authentication.

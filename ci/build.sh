@@ -9,12 +9,15 @@ out="out/$platform"
 rm -rf "$out"
 mkdir -p "$out"
 
+# Usage: collect_frameworks "<search roots>" <framework names...>
 collect_frameworks() {
+	local roots=$1
+	shift
 	for name in "$@"; do
 		local fw
-		fw=$(find_framework "$name" "${SEARCH_ROOTS[@]}")
+		fw=$(find_framework "$name" $roots)
 		if [ -z "$fw" ]; then
-			fail "$name.framework was not produced under ${SEARCH_ROOTS[*]}"
+			fail "$name.framework was not produced under $roots"
 			continue
 		fi
 		cp -R "$fw" "$out/"
@@ -26,6 +29,9 @@ package_ios() {
 	rm -rf "$stage" out/godot-ios-extensions-ios.zip
 	mkdir -p "$stage/ios"
 	cp -R "$out"/*.framework "$stage/ios/"
+	# Swift module interfaces and ABI dumps are for compiling against a framework, not loading it;
+	# in the prebuilt SwiftGodot they are larger than the binaries.
+	rm -rf "$stage"/ios/*.framework/Modules
 	for name in $SWIFTGODOT_FRAMEWORKS; do
 		deps="$deps${deps:+, }\"ios/$name.framework\" : \"\""
 	done
@@ -58,8 +64,7 @@ ios)
 		-skipPackagePluginValidation \
 		-skipMacroValidation \
 		-quiet
-	SEARCH_ROOTS=(.build/ios/Build/Products/Release-iphoneos)
-	collect_frameworks $PLUGINS $SWIFTGODOT_FRAMEWORKS
+	collect_frameworks .build/ios/Build/Products/Release-iphoneos $PLUGINS $SWIFTGODOT_FRAMEWORKS
 	[ $FAILED = 0 ] && package_ios
 	;;
 macos)
@@ -68,8 +73,7 @@ macos)
 	for name in $PLUGINS; do
 		cp "$bin/lib$name.dylib" "$out/" || fail "lib$name.dylib was not produced in $bin"
 	done
-	SEARCH_ROOTS=("$bin" .build/macos/artifacts)
-	collect_frameworks $SWIFTGODOT_FRAMEWORKS
+	collect_frameworks "$bin .build/macos/artifacts" $SWIFTGODOT_FRAMEWORKS
 	;;
 *)
 	echo "::error::unknown platform $platform"

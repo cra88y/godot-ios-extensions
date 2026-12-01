@@ -36,7 +36,7 @@ for fw in "$out"/*.framework; do
 		[ "$dep_name" = "$name" ] && continue
 		[ -d "$out/$dep_name.framework" ] || fail "$name links $dep_name.framework, which is not in the package"
 	done
-	echo "$name: $archs, minos $minos, $(du -sh "$fw" | cut -f1)"
+	echo "$name: $archs, minos $minos, binary $(du -h "$bin" | cut -f1)"
 done
 
 for plugin in $PLUGINS; do

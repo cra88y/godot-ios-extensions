@@ -1,18 +1,18 @@
-name: iOS Build (prebuilt SwiftGodot)
+name: Build iOS plugins
 
 # Runs beside workflow.yml, which still owns v* tags and releases.
 
 on:
   push:
     branches: [swiftgodot-binary]
-    paths: [Sources/**, Package.swift, api.txt, ci/**, .github/workflows/binary-ios.yml]
+    paths: [Sources/**, Package.swift, api.txt, ci/**, .github/workflows/build-ios.yml]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: binary-ios-${{ github.ref }}
+  group: build-ios-${{ github.ref }}
   cancel-in-progress: true
 
 # Image and Xcode are pinned so a runner update cannot change the toolchain unannounced.
@@ -23,7 +23,7 @@ env:
   DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
 
 jobs:
-  ios:
+  build-ios:
     runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -42,7 +42,7 @@ jobs:
           path: out/godot-ios-extensions-ios.zip
           retention-days: 30
 
-  api:
+  check-api:
     runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
     timeout-minutes: 30
     steps:
@@ -50,7 +50,7 @@ jobs:
       - name: Build macOS libraries
         run: bash ci/build.sh macos
       - name: Diff the registered API against api.txt
-        run: bash ci/api.sh
+        run: bash ci/check-api.sh
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

@@ -1,0 +1,251 @@
+GameCenter : RefCounted
+	method authenticate(Callable) -> void
+	method can_access_friends(Callable) -> void
+	method decline_challenge(int, Callable) -> void
+	method generate_server_auth_data(Callable) -> void
+	method get_achievement(String, Callable) -> void
+	method get_achievement_description(String, Callable) -> void
+	method get_achievement_descriptions(Callable) -> void
+	method get_achievements(Callable) -> void
+	method get_friends_scores(String, int, int, Callable) -> void
+	method get_global_scores(String, int, int, Callable) -> void
+	method get_invite(int, Callable) -> void
+	method get_invites(Callable) -> void
+	method get_local_player(Callable) -> void
+	method get_local_player_entry(String, Callable) -> void
+	method get_previous_friends_occurance(String, int, int, Callable) -> void
+	method get_previous_local_player_entry(String, Callable) -> void
+	method get_previous_occurance(String, int, int, Callable) -> void
+	method hide_access_point() -> void
+	method is_authenticated() -> bool
+	method issue_score_challenge(String, Array, String, Callable) -> void
+	method load_challengable_players(Callable) -> void
+	method load_friend_picture(String, Callable) -> void
+	method load_friends(bool, Callable) -> void
+	method load_profile_picture(Callable) -> void
+	method load_received_challenges(Callable) -> void
+	method load_recent_players(bool, Callable) -> void
+	method remove_invite(int) -> bool
+	method report_achievement_progress(Callable) -> void
+	method reset_achievements(Callable) -> void
+	method set_achievement_progress(String, float, Callable) -> void
+	method show_access_point(bool) -> void
+	method show_achievement_overlay(String, Callable) -> void
+	method show_achievements_overlay(Callable) -> void
+	method show_challenges_overlay(Callable) -> void
+	method show_friend_request_creator() -> void
+	method show_friends_overlay(Callable) -> void
+	method show_leaderboard_overlay(String, Callable) -> void
+	method show_leaderboards_overlay(Callable) -> void
+	method show_profile_overlay(Callable) -> void
+	method submit_score(int, Array, Callable) -> void
+	method submit_score_with_context(int, Array, int, Callable) -> void
+	signal challenge_completed(GameCenterChallenge, GameCenterPlayer)
+	signal challenge_received(GameCenterChallenge, GameCenterPlayer)
+	signal invite_accepted(String, int)
+	signal invite_removed(int)
+	signal invite_sent(Array)
+	signal issued_challenge_completed(GameCenterChallenge, GameCenterPlayer)
+	signal log_message(String)
+GameCenterAchievement : RefCounted
+	method get_identifier() -> Variant
+	method get_is_completed() -> bool
+	method get_last_reported_date() -> Variant
+	method get_percent_complete() -> Variant
+	method get_player() -> GameCenterPlayer
+	method set_identifier(Variant) -> void
+	method set_is_completed(bool) -> void
+	method set_last_reported_date(Variant) -> void
+	method set_percent_complete(Variant) -> void
+	method set_player(GameCenterPlayer) -> void
+	property identifier: Variant
+	property is_completed: bool
+	property last_reported_date: Variant
+	property percent_complete: Variant
+	property player: GameCenterPlayer
+GameCenterAchievementChallenge : GameCenterChallenge
+	method get_achievement() -> GameCenterAchievement
+	method set_achievement(GameCenterAchievement) -> void
+	property achievement: GameCenterAchievement
+GameCenterChallenge : RefCounted
+	const completed = 2
+	const declined = 3
+	const invalid = 0
+	const pending = 1
+	method get_challenge_id() -> Variant
+	method get_completion_date() -> Variant
+	method get_issue_date() -> Variant
+	method get_issuing_player() -> GameCenterPlayer
+	method get_message() -> Variant
+	method get_receiving_player() -> GameCenterPlayer
+	method get_state() -> int
+	method set_challenge_id(Variant) -> void
+	method set_completion_date(Variant) -> void
+	method set_issue_date(Variant) -> void
+	method set_issuing_player(GameCenterPlayer) -> void
+	method set_message(Variant) -> void
+	method set_receiving_player(GameCenterPlayer) -> void
+	method set_state(int) -> void
+	property challenge_id: Variant
+	property completion_date: Variant
+	property issue_date: Variant
+	property issuing_player: GameCenterPlayer
+	property message: Variant
+	property receiving_player: GameCenterPlayer
+	property state: int
+GameCenterLeaderboardEntry : RefCounted
+	method get_context() -> Variant
+	method get_date() -> Variant
+	method get_formatted_score() -> String
+	method get_image() -> Image
+	method get_player() -> GameCenterPlayer
+	method get_rank() -> int
+	method get_score() -> int
+	method set_context(Variant) -> void
+	method set_date(Variant) -> void
+	method set_formatted_score(String) -> void
+	method set_image(Image) -> void
+	method set_player(GameCenterPlayer) -> void
+	method set_rank(int) -> void
+	method set_score(int) -> void
+	property context: Variant
+	property date: Variant
+	property formatted_score: String
+	property image: Image
+	property player: GameCenterPlayer
+	property rank: int
+	property score: int
+GameCenterMultiplayerPeer : MultiplayerPeerExtension
+	method cancel_invite(String) -> void
+	method cancel_invites() -> void
+	method get_local_player_id() -> int
+	method get_player_activity(Callable) -> void
+	method invite_players(Array) -> void
+	method join_game(int) -> void
+	method start_matchmaking(int, int, int, int) -> void
+	method stop_matchmaking() -> void
+	signal host_changed(int, int)
+	signal invite_status_updated(int, String)
+	signal matchmaking_status_updated(int)
+	signal server_created()
+GameCenterPlayer : RefCounted
+	method get_alias() -> String
+	method get_display_name() -> String
+	method get_game_player_id() -> String
+	method get_is_invitable() -> bool
+	method get_player_id() -> String
+	method get_profile_picture() -> Image
+	method get_team_player_id() -> String
+	method set_alias(String) -> void
+	method set_display_name(String) -> void
+	method set_game_player_id(String) -> void
+	method set_is_invitable(bool) -> void
+	method set_player_id(String) -> void
+	method set_profile_picture(Image) -> void
+	method set_team_player_id(String) -> void
+	property alias: String
+	property display_name: String
+	property game_player_id: String
+	property is_invitable: bool
+	property player_id: String
+	property profile_picture: Image
+	property team_player_id: String
+GameCenterPlayerLocal : RefCounted
+	method get_alias() -> String
+	method get_display_name() -> String
+	method get_game_player_id() -> String
+	method get_is_multiplayer_gaming_restricted() -> bool
+	method get_is_personalized_communication_restricted() -> bool
+	method get_is_underage() -> bool
+	method get_team_player_id() -> String
+	method set_alias(String) -> void
+	method set_display_name(String) -> void
+	method set_game_player_id(String) -> void
+	method set_is_multiplayer_gaming_restricted(bool) -> void
+	method set_is_personalized_communication_restricted(bool) -> void
+	method set_is_underage(bool) -> void
+	method set_team_player_id(String) -> void
+	property alias: String
+	property display_name: String
+	property game_player_id: String
+	property is_multiplayer_gaming_restricted: bool
+	property is_personalized_communication_restricted: bool
+	property is_underage: bool
+	property team_player_id: String
+GameCenterScoreChallenge : GameCenterChallenge
+	method get_leaderboard_entry() -> GameCenterLeaderboardEntry
+	method get_score() -> int
+	method set_leaderboard_entry(GameCenterLeaderboardEntry) -> void
+	method set_score(int) -> void
+	property leaderboard_entry: GameCenterLeaderboardEntry
+	property score: int
+Haptics : RefCounted
+	method play_event(float, float, float) -> void
+	method play_tap(float, float) -> void
+	method restart_engine() -> void
+	method supports_haptics() -> bool
+	signal engine_stopped(int)
+IAPProduct : RefCounted
+	method get_display_name() -> String
+	method get_display_price() -> String
+	method get_product_id() -> String
+	method get_store_description() -> String
+	method get_type() -> int
+	method set_display_name(String) -> void
+	method set_display_price(String) -> void
+	method set_product_id(String) -> void
+	method set_store_description(String) -> void
+	method set_type(int) -> void
+	property display_name: String
+	property display_price: String
+	property product_id: String
+	property store_description: String
+	property type: int
+InAppPurchase : RefCounted
+	method finish_transaction(String, Callable) -> void
+	method get_environment(Callable) -> void
+	method get_pending_transactions(Callable) -> void
+	method get_product_info(String, Callable) -> void
+	method get_products(Array, Callable) -> void
+	method initialize(Array, Callable) -> void
+	method is_purchased(String) -> bool
+	method purchase(String, String, Callable) -> void
+	method refresh_app_transaction(Callable) -> void
+	method restore_and_reconcile(Callable) -> void
+	method restore_purchases(Callable) -> void
+	method sweep_unfinished_transactions(Callable) -> void
+	signal product_purchased(String, String, String, String)
+	signal product_revoked(String, String, String, String, String)
+LocalNetworkDiscovery : RefCounted
+	method resolve_endpoint(int, Callable) -> void
+	method start(String) -> void
+	method stop() -> void
+	signal device_discovered(String, int, int)
+	signal device_lost(String, int)
+	signal device_updated(String, int, int, int)
+	signal permission_denied()
+LocalNetworkListener : RefCounted
+	method start(String, String, int, int) -> void
+	method stop() -> void
+	signal endpoint_added(String, int, int)
+	signal endpoint_removed(String, int, int)
+	signal permission_denied()
+NetworkMonitor : RefCounted
+	method get_current_status() -> int
+	method start() -> void
+	method stop() -> void
+	method test_local_network_permission(Callable) -> void
+	signal network_status_updated(int)
+Settings : RefCounted
+	method get_bool(String) -> bool
+	method get_float(String) -> float
+	method get_int(String) -> int
+	method get_keys() -> Array
+	method get_string(String) -> String
+	method get_value(String) -> Variant
+	method open_app_settings() -> void
+	method set_bool(String, bool) -> void
+	method set_float(String, float) -> void
+	method set_int(String, int) -> void
+	method set_string(String, String) -> void
+	signal value_changed(String)
