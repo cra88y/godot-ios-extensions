@@ -1,0 +1,59 @@
+name: iOS Build (prebuilt SwiftGodot)
+
+# Runs beside workflow.yml, which still owns v* tags and releases.
+
+on:
+  push:
+    branches: [swiftgodot-binary]
+    paths: [Sources/**, Package.swift, api.txt, ci/**, .github/workflows/binary-ios.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: binary-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+# Image and Xcode are pinned so a runner update cannot change the toolchain unannounced.
+# When the arm64 pool is congested, `gh variable set MAC_RUNNER --body macos-26-intel` hops
+# to the Intel pool, which carries the same Xcode, without a commit.
+# SwiftGodotBinary needs Swift 6.3+; an older Xcode fails resolution with that message.
+env:
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+
+jobs:
+  ios:
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - run: xcrun swift --version
+      - name: Build and package
+        run: bash ci/build.sh ios
+      - name: Verify architecture, deployment target, linked frameworks, entry points
+        run: bash ci/verify-ios.sh
+      # xcodebuild writes the lockfile under the gitignored .swiftpm, so record it in the log.
+      - name: Resolved dependency versions
+        run: find . -name Package.resolved -not -path './.build/*' -exec cat {} +
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: godot-ios-extensions-ios-${{ github.sha }}
+          path: out/godot-ios-extensions-ios.zip
+          retention-days: 30
+
+  api:
+    runs-on: ${{ vars.MAC_RUNNER || 'macos-26' }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Build macOS libraries
+        run: bash ci/build.sh macos
+      - name: Diff the registered API against api.txt
+        run: bash ci/api.sh
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: api-${{ github.sha }}
+          path: out/api.txt
+          if-no-files-found: ignore

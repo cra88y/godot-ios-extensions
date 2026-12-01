@@ -45,34 +45,35 @@ let package = Package(
 
 	// MARK: Dependencies
 	dependencies: [
-		.package(name: "SwiftGodot", path: "SwiftGodot")
+		// Prebuilt XCFrameworks plus a prebuilt macro plugin: neither SwiftGodot nor swift-syntax compiles here.
+		.package(url: "https://github.com/migueldeicaza/SwiftGodotBinary", exact: "0.99.2")
 	],
 
 	// MARK: Targets
 	targets: [
 		.target(
 			name: "Bonjour",
-			dependencies: ["SwiftGodot"],
+			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "GameCenter",
-			dependencies: ["SwiftGodot"],
+			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "Haptics",
-			dependencies: ["SwiftGodot"],
+			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "InAppPurchase",
-			dependencies: ["SwiftGodot"],
+			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 		.target(
 			name: "Settings",
-			dependencies: ["SwiftGodot"],
+			dependencies: [.product(name: "SwiftGodot", package: "SwiftGodotBinary")],
 			swiftSettings: swiftSettings
 		),
 	]

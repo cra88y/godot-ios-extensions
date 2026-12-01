@@ -1,0 +1,3 @@
+# bash on the macOS runners rejects CRLF, and autocrlf hosts would otherwise write it
+ci/** text eol=lf
+.github/** text eol=lf
