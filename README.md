@@ -13,23 +13,19 @@ Everything is provided as-is, I've tried to keep things simple and readable to m
 
 ## Usage
 
-In this fork, `bash ci/build.sh ios|macos` builds into `out/`; the iOS build also writes each plugin's `.gdextension`. Upstream's hand-written form looks like:
+In this fork, `bash ci/build.sh ios|macos` builds into `out/`, and the iOS build writes each plugin's `.gdextension` beside its framework:
 ```
 [configuration]
 entry_symbol = "swift_entry_point"
-compatibility_minimum = 4.2
+compatibility_minimum = "4.7"
 
 [libraries]
-macos.debug = "res://addons/macos/libGameCenter.dylib"
-macos.release = "res://addons/macos/libGameCenter.dylib"
-ios.debug = "res://addons/ios/GameCenter.framework"
-ios.release = "res://addons/ios/GameCenter.framework"
+ios.release = "ios/GameCenter.framework"
+ios.debug = "ios/GameCenter.framework"
 
 [dependencies]
-macos.debug = {"res://addons/macos/libSwiftGodot.dylib" : ""}
-macos.release = {"res://addons/macos/libSwiftGodot.dylib" : ""}
-ios.debug = {"res://addons/ios/SwiftGodot.framework" : ""}
-ios.release = {"res://addons/ios/SwiftGodot.framework" : ""}
+ios.release = {"ios/SwiftGodotRuntime.framework" : ""}
+ios.debug = {"ios/SwiftGodotRuntime.framework" : ""}
 ```
 
 In order to use the plugin in your godot project you have to do some workarounds because of how GDScript works. For example: while you can create an instance of the GameCenter class directly you can't limit it to a specific platform. This means that if you publish on iOS and Android you need to build the GameCenter plugin for Android, which doesn't make sense. And if you develop on both macOS and Windows you have to build the plugins for Windows as well.
