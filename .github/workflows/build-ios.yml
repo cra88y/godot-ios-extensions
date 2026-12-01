@@ -1,10 +1,11 @@
 name: Build iOS plugins
 
-# Runs beside workflow.yml, which still owns v* tags and releases.
-
+# Branch pushes build and check; a v* tag also publishes the same verified zip as a release, so what is released
+# is exactly what CI checked. GitHub ignores the paths filter for tag pushes.
 on:
   push:
     branches: [swiftgodot-binary]
+    tags: ['v*']
     paths: [Sources/**, Package.swift, api.txt, ci/**, .github/workflows/build-ios.yml]
   workflow_dispatch:
 
@@ -57,3 +58,18 @@ jobs:
           name: api-${{ github.sha }}
           path: out/api.txt
           if-no-files-found: ignore
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build-ios, check-api]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - run: gh run download "$GITHUB_RUN_ID" -n "godot-ios-extensions-ios-$GITHUB_SHA" -D out
+      - run: gh release create "$GITHUB_REF_NAME" out/godot-ios-extensions-ios.zip --generate-notes --verify-tag

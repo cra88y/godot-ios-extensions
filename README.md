@@ -1,6 +1,7 @@
 # FORK NOTES: Initially aimed at retrieving GKLocalPlayer auth details for third party authentication. 
 Changed in fork:
- - added a build workflow
+ - plugins link the prebuilt SwiftGodotRuntime from SwiftGodotBinary; `.github/workflows/build-ios.yml` builds them, checks the registered API against `api.txt`, and on a `v*` tag releases the zip (frameworks plus one `.gdextension` per plugin, laid out to copy into `addons/`)
+ - added a Display plugin reporting the live interface orientation
  - added callback for GKLocalPlayer's `func fetchItemsForIdentityVerificationSignature() async throws -> (URL, Data, Data, UInt64)`
 
 Original README
@@ -12,10 +13,7 @@ Everything is provided as-is, I've tried to keep things simple and readable to m
 
 ## Usage
 
-The `build.sh` script will build everything for iOS and macOS in release configuration and copy the libraries to the /Bin/ folder, you can override this with some parameters
-- `./build.sh ios/macos/all release/debug`
-
-Then create your .gdextension file, it would look something like:
+In this fork, `bash ci/build.sh ios|macos` builds into `out/`; the iOS build also writes each plugin's `.gdextension`. Upstream's hand-written form looks like:
 ```
 [configuration]
 entry_symbol = "swift_entry_point"
