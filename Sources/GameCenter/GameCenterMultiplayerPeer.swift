@@ -309,7 +309,7 @@ class GameCenterMultiplayerPeer: MultiplayerPeerExtension {
 		disconnect()
 	}
 
-	override func _disconnectPeer(pPeer: Int32, pForce: Bool) {
+	override func _disconnectPeer(_ pPeer: Int32, force pForce: Bool) {
 		GD.pushWarning("[GameCenterPeer] GKMatch is unable to disconnect players")
 	}
 
@@ -326,7 +326,7 @@ class GameCenterMultiplayerPeer: MultiplayerPeerExtension {
 		return PackedByteArray(currentPacket.data)
 	}
 
-	override func _putPacketScript(pBuffer: PackedByteArray) -> GodotError {
+	override func _putPacketScript(buffer pBuffer: PackedByteArray) -> GodotError {
 		if let currentMatch = match {
 			do {
 				let data = encode(packedByteArray: pBuffer)
@@ -374,7 +374,7 @@ class GameCenterMultiplayerPeer: MultiplayerPeerExtension {
 		}
 	}
 
-	override func _setTargetPeer(pPeer: Int32) {
+	override func _setTargetPeer(_ pPeer: Int32) {
 		targetPeer = pPeer
 	}
 
@@ -410,7 +410,7 @@ class GameCenterMultiplayerPeer: MultiplayerPeerExtension {
 		return 0
 	}
 
-	override func _setTransferChannel(pChannel: Int32) {
+	override func _setTransferChannel(_ pChannel: Int32) {
 		currentTransferChannel = pChannel
 	}
 
@@ -419,7 +419,7 @@ class GameCenterMultiplayerPeer: MultiplayerPeerExtension {
 		return currentTransferChannel
 	}
 
-	override func _setTransferMode(pMode: MultiplayerPeer.TransferMode) {
+	override func _setTransferMode(_ pMode: MultiplayerPeer.TransferMode) {
 		currentTransferMode = pMode
 	}
 
@@ -428,7 +428,7 @@ class GameCenterMultiplayerPeer: MultiplayerPeerExtension {
 		return currentTransferMode
 	}
 
-	override func _setRefuseNewConnections(pEnable: Bool) {
+	override func _setRefuseNewConnections(enable pEnable: Bool) {
 		refuseConnections = pEnable
 	}
 

@@ -60,7 +60,7 @@ class GameCenter: RefCounted, GKInviteEventListener {
 	#endif
 
 	static var instance: GameCenter?
-	var player: GameCenterPlayer?
+	var player: GameCenterPlayerLocal?
 
 	var inviteDelegate: InviteDelegate?
 	var challengeDelegate: ChallengeDelegate?
