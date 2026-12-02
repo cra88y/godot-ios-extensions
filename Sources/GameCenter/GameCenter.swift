@@ -24,7 +24,7 @@ let OK: Int = 0
 // Game Center bridge. Every callable that takes onComplete calls it exactly once, deferred onto Godot's main loop:
 // with OK and its result, or with an error code while the detail goes out on log_message. Nothing GameKit returns is
 // kept here; GameKit caches and owns that truth, and a copy would go stale and be shared across tasks. All state on
-// this object is touched only on the main actor.
+// this object is touched only on the main actor; unchecked because SwiftGodot's base object is not annotated.
 @Godot
 class GameCenter: RefCounted, @unchecked Sendable {
 	enum GameCenterError: Int, Error {
@@ -41,7 +41,6 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// GameKit calls the sign-in handler again on every later change of sign-in state, for the life of the app. A
 	// caller of authenticate is answered by the first call after it asked; later calls only log.
 	private var pendingSignIns: [Callable] = []
-	private let presenter = GameKitPresenter()
 
 	// MARK: Sign-in
 
@@ -189,7 +188,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 
 	private func show(_ onClose: Callable, _ makeScreen: @escaping @MainActor () -> GKGameCenterViewController) {
 		Task { @MainActor in
-			if !presenter.show(makeScreen(), onClose: onClose) {
+			if !GameKitPresenter.shared.show(makeScreen(), onClose: onClose) {
 				log("Game Center screen not shown: another is open or there is no window to show it over")
 			}
 		}
@@ -206,7 +205,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	private func signInChanged(_ controller: SignInController?, _ error: Error?) {
 		// GameKit hands over its sign-in screen and calls again once the player is done with it.
 		if let controller {
-			if presenter.present(controller) { return }
+			if GameKitPresenter.shared.present(controller) { return }
 			log("Game Center sign-in screen could not be shown")
 		}
 

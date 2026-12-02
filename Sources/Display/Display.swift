@@ -16,8 +16,9 @@ import UIKit
 // Godot reports the orientation the project is configured with, not the live one, and iOS gives landscape
 // safe-area insets symmetrically, so neither says which edge the sensor housing is on. The window scene's
 // interface orientation does. Values are UIInterfaceOrientation raw values, 0 when unknown or off iOS.
+// Unchecked because SwiftGodot's base object is not annotated; every use of this object's state is on the main actor.
 @Godot
-class Display: RefCounted {
+class Display: RefCounted, @unchecked Sendable {
 
 	// A 180° turn between the two landscapes changes neither the window size nor the insets, so Godot sends
 	// nothing; this is the only notice a layout gets that the housing moved to the other side.

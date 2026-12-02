@@ -7,9 +7,12 @@ import UIKit
 
 // Shows GameKit's own screens over Godot's view, one at a time: UIKit will not present over a controller that is
 // already presenting, so a second request is answered at once instead of waiting on a close that cannot come. A
-// screen can leave by its Done button or by a swipe, and either way onClose runs exactly once.
+// screen can leave by its Done button or by a swipe, and either way onClose runs exactly once. One for the app,
+// since UIKit presents one screen at a time whoever asks.
 @MainActor
 final class GameKitPresenter: NSObject, GKGameCenterControllerDelegate {
+	static let shared = GameKitPresenter()
+
 	private var onClose: Callable?
 
 	func show(_ screen: GKGameCenterViewController, onClose: Callable) -> Bool {
@@ -33,9 +36,11 @@ final class GameKitPresenter: NSObject, GKGameCenterControllerDelegate {
 	}
 
 	nonisolated func gameCenterViewControllerDidFinish(_ screen: GKGameCenterViewController) {
+		#if canImport(UIKit)
 		MainActor.assumeIsolated {
 			screen.dismiss(animated: true) { self.closed() }
 		}
+		#endif
 	}
 
 	private func closed() {
