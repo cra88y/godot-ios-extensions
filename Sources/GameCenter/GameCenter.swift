@@ -21,6 +21,10 @@ typealias SignInController = NSViewController
 
 let OK: Int = 0
 
+// A Callable only ever leaves this file through callDeferred, which Godot queues under a lock for its main loop, so
+// handing one to another isolation domain is safe. SwiftGodot does not say so; this is the one type vouched for here.
+extension Callable: @retroactive @unchecked Sendable {}
+
 // Game Center bridge. Every callable that takes onComplete calls it exactly once, deferred onto Godot's main loop:
 // with OK and its result, or with an error code while the detail goes out on log_message. Nothing GameKit returns is
 // kept here; GameKit caches and owns that truth, and a copy would go stale and be shared across tasks. All state on
