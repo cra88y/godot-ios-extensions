@@ -185,16 +185,10 @@ IAPProduct : RefCounted
 	property type: int
 InAppPurchase : RefCounted
 	method finish_transaction(String, Callable) -> void
-	method get_environment(Callable) -> void
-	method get_pending_transactions(Callable) -> void
-	method get_product_info(String, Callable) -> void
 	method get_products(Array, Callable) -> void
 	method initialize(Array, Callable) -> void
-	method is_purchased(String) -> bool
 	method purchase(String, String, Callable) -> void
-	method refresh_app_transaction(Callable) -> void
 	method restore_and_reconcile(Callable) -> void
-	method restore_purchases(Callable) -> void
 	method sweep_unfinished_transactions(Callable) -> void
 	signal product_purchased(String, String, String, String)
 	signal product_revoked(String, String, String, String, String)

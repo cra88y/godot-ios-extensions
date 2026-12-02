@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftGodotRuntime
 
 @Godot
@@ -13,4 +14,14 @@ class IAPProduct: RefCounted {
 	@Export var storeDescription: String = ""
 	@Export var displayPrice: String = ""
 	@Export var type: Int = TYPE_UNKNOWN
+
+	static func typeCode(_ type: Product.ProductType) -> Int {
+		switch type {
+		case .consumable: return TYPE_CONSUMABLE
+		case .nonConsumable: return TYPE_NON_CONSUMABLE
+		case .autoRenewable: return TYPE_AUTO_RENEWABLE
+		case .nonRenewable: return TYPE_NON_RENEWABLE
+		default: return TYPE_UNKNOWN
+		}
+	}
 }
