@@ -3,135 +3,55 @@ Display : RefCounted
 	signal interface_orientation_changed(int)
 GameCenter : RefCounted
 	method authenticate(Callable) -> void
-	method can_access_friends(Callable) -> void
-	method decline_challenge(int, Callable) -> void
 	method generate_server_auth_data(Callable) -> void
-	method get_achievement(String, Callable) -> void
-	method get_achievement_description(String, Callable) -> void
 	method get_achievement_descriptions(Callable) -> void
 	method get_achievements(Callable) -> void
-	method get_friends_scores(String, int, int, Callable) -> void
-	method get_global_scores(String, int, int, Callable) -> void
-	method get_invite(int, Callable) -> void
-	method get_invites(Callable) -> void
-	method get_local_player(Callable) -> void
-	method get_local_player_entry(String, Callable) -> void
-	method get_previous_friends_occurance(String, int, int, Callable) -> void
-	method get_previous_local_player_entry(String, Callable) -> void
-	method get_previous_occurance(String, int, int, Callable) -> void
-	method hide_access_point() -> void
 	method is_authenticated() -> bool
-	method issue_score_challenge(String, Array, String, Callable) -> void
-	method load_challengable_players(Callable) -> void
-	method load_friends(Callable) -> void
-	method load_received_challenges(Callable) -> void
-	method load_recent_players(Callable) -> void
-	method remove_invite(int) -> bool
-	method report_achievement_progress(Callable) -> void
+	method report_achievement(String, float, Callable) -> void
 	method reset_achievements(Callable) -> void
-	method set_achievement_progress(String, float, Callable) -> void
-	method show_access_point(bool) -> void
-	method show_achievement_overlay(String, Callable) -> void
 	method show_achievements_overlay(Callable) -> void
-	method show_challenges_overlay(Callable) -> void
-	method show_friend_request_creator() -> void
-	method show_friends_overlay(Callable) -> void
 	method show_leaderboard_overlay(String, Callable) -> void
 	method show_leaderboards_overlay(Callable) -> void
-	method show_profile_overlay(Callable) -> void
 	method submit_score(int, Array, Callable) -> void
-	method submit_score_with_context(int, Array, int, Callable) -> void
-	signal challenge_completed(GameCenterChallenge, GameCenterPlayer)
-	signal challenge_received(GameCenterChallenge, GameCenterPlayer)
-	signal invite_accepted(String, int)
-	signal invite_removed(int)
-	signal invite_sent(Array)
-	signal issued_challenge_completed(GameCenterChallenge, GameCenterPlayer)
 	signal log_message(String)
 GameCenterAchievement : RefCounted
-	method get_identifier() -> Variant
+	method get_identifier() -> String
 	method get_is_completed() -> bool
-	method get_last_reported_date() -> Variant
-	method get_percent_complete() -> Variant
-	method get_player() -> GameCenterPlayer
-	method set_identifier(Variant) -> void
+	method get_last_reported_date() -> float
+	method get_percent_complete() -> float
+	method set_identifier(String) -> void
 	method set_is_completed(bool) -> void
-	method set_last_reported_date(Variant) -> void
-	method set_percent_complete(Variant) -> void
-	method set_player(GameCenterPlayer) -> void
-	property identifier: Variant
+	method set_last_reported_date(float) -> void
+	method set_percent_complete(float) -> void
+	property identifier: String
 	property is_completed: bool
-	property last_reported_date: Variant
-	property percent_complete: Variant
-	property player: GameCenterPlayer
-GameCenterAchievementChallenge : GameCenterChallenge
-	method get_achievement() -> GameCenterAchievement
-	method set_achievement(GameCenterAchievement) -> void
-	property achievement: GameCenterAchievement
-GameCenterChallenge : RefCounted
-	const completed = 2
-	const declined = 3
-	const invalid = 0
-	const pending = 1
-	method get_challenge_id() -> Variant
-	method get_completion_date() -> Variant
-	method get_issue_date() -> Variant
-	method get_issuing_player() -> GameCenterPlayer
-	method get_message() -> Variant
-	method get_receiving_player() -> GameCenterPlayer
-	method get_state() -> int
-	method set_challenge_id(Variant) -> void
-	method set_completion_date(Variant) -> void
-	method set_issue_date(Variant) -> void
-	method set_issuing_player(GameCenterPlayer) -> void
-	method set_message(Variant) -> void
-	method set_receiving_player(GameCenterPlayer) -> void
-	method set_state(int) -> void
-	property challenge_id: Variant
-	property completion_date: Variant
-	property issue_date: Variant
-	property issuing_player: GameCenterPlayer
-	property message: Variant
-	property receiving_player: GameCenterPlayer
-	property state: int
-GameCenterLeaderboardEntry : RefCounted
-	method get_context() -> Variant
-	method get_date() -> Variant
-	method get_formatted_score() -> String
-	method get_player() -> GameCenterPlayer
-	method get_rank() -> int
-	method get_score() -> int
-	method set_context(Variant) -> void
-	method set_date(Variant) -> void
-	method set_formatted_score(String) -> void
-	method set_player(GameCenterPlayer) -> void
-	method set_rank(int) -> void
-	method set_score(int) -> void
-	property context: Variant
-	property date: Variant
-	property formatted_score: String
-	property player: GameCenterPlayer
-	property rank: int
-	property score: int
-GameCenterPlayer : RefCounted
-	method get_alias() -> String
-	method get_display_name() -> String
-	method get_game_player_id() -> String
-	method get_is_invitable() -> bool
-	method get_player_id() -> String
-	method get_team_player_id() -> String
-	method set_alias(String) -> void
-	method set_display_name(String) -> void
-	method set_game_player_id(String) -> void
-	method set_is_invitable(bool) -> void
-	method set_player_id(String) -> void
-	method set_team_player_id(String) -> void
-	property alias: String
-	property display_name: String
-	property game_player_id: String
-	property is_invitable: bool
-	property player_id: String
-	property team_player_id: String
+	property last_reported_date: float
+	property percent_complete: float
+GameCenterAchievementDescription : RefCounted
+	method get_achieved_description() -> String
+	method get_identifier() -> String
+	method get_is_hidden() -> bool
+	method get_is_replayable() -> bool
+	method get_maximum_points() -> int
+	method get_rarity_percent() -> float
+	method get_title() -> String
+	method get_unachieved_description() -> String
+	method set_achieved_description(String) -> void
+	method set_identifier(String) -> void
+	method set_is_hidden(bool) -> void
+	method set_is_replayable(bool) -> void
+	method set_maximum_points(int) -> void
+	method set_rarity_percent(float) -> void
+	method set_title(String) -> void
+	method set_unachieved_description(String) -> void
+	property achieved_description: String
+	property identifier: String
+	property is_hidden: bool
+	property is_replayable: bool
+	property maximum_points: int
+	property rarity_percent: float
+	property title: String
+	property unachieved_description: String
 GameCenterPlayerLocal : RefCounted
 	method get_alias() -> String
 	method get_display_name() -> String
@@ -154,13 +74,6 @@ GameCenterPlayerLocal : RefCounted
 	property is_personalized_communication_restricted: bool
 	property is_underage: bool
 	property team_player_id: String
-GameCenterScoreChallenge : GameCenterChallenge
-	method get_leaderboard_entry() -> GameCenterLeaderboardEntry
-	method get_score() -> int
-	method set_leaderboard_entry(GameCenterLeaderboardEntry) -> void
-	method set_score(int) -> void
-	property leaderboard_entry: GameCenterLeaderboardEntry
-	property score: int
 Haptics : RefCounted
 	method play_event(float, float, float) -> void
 	method play_tap(float, float) -> void

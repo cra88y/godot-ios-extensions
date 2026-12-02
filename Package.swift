@@ -2,7 +2,14 @@
 
 import PackageDescription
 
-var swiftSettings: [SwiftSetting] = [
+// The plugins the game ships compile under Swift 6, where unsafe sharing across threads is a hard error. Warnings
+// stay visible but are not fatal: Apple deprecates APIs every year, and a runner's Xcode update must not break a build.
+let strict: [SwiftSetting] = [
+	.swiftLanguageMode(.v6),
+]
+
+// Upstream plugins the game does not ship, built as upstream left them.
+let legacy: [SwiftSetting] = [
 	.unsafeFlags(["-suppress-warnings"]),
 	.swiftLanguageMode(.v5),
 ]
@@ -61,32 +68,32 @@ let package = Package(
 		.target(
 			name: "Bonjour",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: swiftSettings
+			swiftSettings: legacy
 		),
 		.target(
 			name: "Display",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: swiftSettings
+			swiftSettings: strict
 		),
 		.target(
 			name: "GameCenter",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: swiftSettings
+			swiftSettings: strict
 		),
 		.target(
 			name: "Haptics",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: swiftSettings
+			swiftSettings: legacy
 		),
 		.target(
 			name: "InAppPurchase",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: swiftSettings
+			swiftSettings: strict
 		),
 		.target(
 			name: "Settings",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: swiftSettings
+			swiftSettings: legacy
 		),
 	]
 )
