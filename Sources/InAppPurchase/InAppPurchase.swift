@@ -1,5 +1,5 @@
 import StoreKit
-@preconcurrency import SwiftGodotRuntime
+import SwiftGodotRuntime
 
 #initSwiftExtension(
 	cdecl: "swift_entry_point",
@@ -10,6 +10,10 @@ import StoreKit
 )
 
 let OK: Int = 0
+
+// A Callable only ever leaves this file through callDeferred, which Godot queues under a lock for its main loop, so
+// handing one to a task is safe. Vouched for narrowly, as in GameCenter, rather than silencing the whole module.
+extension Callable: @retroactive @unchecked Sendable {}
 
 // StoreKit 2 bridge. The game server validates every transaction with Apple and is the only judge of it, so this
 // plugin decides nothing: it hands every transaction over, verified on device or not, and finishes one only when the
