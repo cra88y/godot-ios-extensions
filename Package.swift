@@ -49,6 +49,11 @@ let package = Package(
 			targets: ["InAppPurchase"]
 		),
 		.library(
+			name: "Notifications",
+			type: .dynamic,
+			targets: ["Notifications"]
+		),
+		.library(
 			name: "Settings",
 			type: .dynamic,
 			targets: ["Settings"]
@@ -89,6 +94,11 @@ let package = Package(
 			name: "InAppPurchase",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: strict
+		),
+		.target(
+			name: "Notifications",
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
+			swiftSettings: legacy
 		),
 		.target(
 			name: "Settings",

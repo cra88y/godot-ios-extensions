@@ -125,6 +125,10 @@ NetworkMonitor : RefCounted
 	method stop() -> void
 	method test_local_network_permission(Callable) -> void
 	signal network_status_updated(int)
+Notifications : RefCounted
+	method cancel(String) -> void
+	method request_authorization() -> void
+	method schedule(String, String, String, float) -> void
 Settings : RefCounted
 	method get_bool(String) -> bool
 	method get_float(String) -> float
