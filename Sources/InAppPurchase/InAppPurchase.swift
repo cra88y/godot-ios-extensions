@@ -159,6 +159,22 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 		}
 	}
 
+	// What the Apple ID on this device owns, whichever game account bought it. Unlike restoreAndReconcile it skips
+	// AppStore.sync, so it never asks the player to sign in; revoked and refunded items are already left out.
+	// onComplete: (error: Int, productIDs: [String])
+	@Callable(autoSnakeCase: true)
+	func ownedProductIds(onComplete: Callable) {
+		Task {
+			var ids = VariantArray()
+			for await entitlement in Transaction.currentEntitlements {
+				if case .verified(let transaction) = entitlement {
+					ids.append(Variant(transaction.productID))
+				}
+			}
+			onComplete.callDeferred(Variant(OK), Variant(ids))
+		}
+	}
+
 	// Called once the server has granted or rejected the transaction. Not finding it is the normal outcome of a
 	// second finish for the same transaction, reported apart from success only for the log.
 	// onComplete: (error: Int)

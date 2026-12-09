@@ -100,6 +100,7 @@ InAppPurchase : RefCounted
 	method finish_transaction(String, Callable) -> void
 	method get_products(Array, Callable) -> void
 	method initialize(Array, Callable) -> void
+	method owned_product_ids(Callable) -> void
 	method purchase(String, String, Callable) -> void
 	method restore_and_reconcile(Callable) -> void
 	method sweep_unfinished_transactions(Callable) -> void
