@@ -41,6 +41,9 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	}
 
 	@Signal var logMessage: SignalWithArguments<String>
+	// GameKit signed in a player no authenticate call was waiting for, such as after an account switch made while the
+	// app was in the background. The game asks authenticate again to read who it is.
+	@Signal var playerChanged: SimpleSignal
 
 	// GameKit calls the sign-in handler again on every later change of sign-in state, for the life of the app. A
 	// caller of authenticate is answered by the first call after it asked; later calls only log.
@@ -222,7 +225,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 			return
 		}
 		if waiting.isEmpty {
-			log("Game Center sign-in state changed outside an authenticate call")
+			playerChanged.emit()
 			return
 		}
 		let player = Variant(GameCenterPlayerLocal(local))

@@ -14,6 +14,7 @@ GameCenter : RefCounted
 	method show_leaderboards_overlay(Callable) -> void
 	method submit_score(int, Array, Callable) -> void
 	signal log_message(String)
+	signal player_changed()
 GameCenterAchievement : RefCounted
 	method get_identifier() -> String
 	method get_is_completed() -> bool
