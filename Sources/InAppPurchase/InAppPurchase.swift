@@ -31,6 +31,7 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 		case purchaseFailed = 2
 		case noSuchProduct = 3
 		case failedToRestorePurchases = 4
+		case userCancelled = 5
 	}
 
 	// (productID, jws, transactionId, originalTransactionId)
@@ -152,6 +153,12 @@ class InAppPurchase: RefCounted, @unchecked Sendable {
 						"\(entitlement.jwsRepresentation)|\(transaction.id)|\(transaction.originalID)")
 				}
 				onComplete.callDeferred(Variant(OK), Variant(result))
+			} catch StoreKitError.userCancelled {
+				GD.print("IAP restore cancelled by user")
+				onComplete.callDeferred(Variant(InAppPurchaseError.userCancelled.rawValue), nil)
+			} catch is CancellationError {
+				GD.print("IAP restore cancelled")
+				onComplete.callDeferred(Variant(InAppPurchaseError.userCancelled.rawValue), nil)
 			} catch {
 				GD.pushError("IAP restore failed: \(error)")
 				onComplete.callDeferred(Variant(InAppPurchaseError.failedToRestorePurchases.rawValue), nil)

@@ -214,14 +214,26 @@ class GameCenter: RefCounted, @unchecked Sendable {
 		if let controller {
 			if GameKitPresenter.shared.present(controller) { return }
 			log("Game Center sign-in screen could not be shown")
+			let waiting = pendingSignIns
+			pendingSignIns = []
+			for onComplete in waiting { onComplete.callDeferred(Variant(-1), nil) }
+			return
 		}
 
 		let waiting = pendingSignIns
 		pendingSignIns = []
 		let local = GKLocalPlayer.local
-		guard error == nil, controller == nil, local.isAuthenticated else {
-			log("Game Center sign-in failed: \(error.map { "\($0)" } ?? "not signed in")")
-			for onComplete in waiting { onComplete.callDeferred(Variant(GameCenterError.failedToAuthenticate.rawValue), nil) }
+		guard error == nil, local.isAuthenticated else {
+			let code: Int
+			if let gkError = error as? GKError {
+				code = gkError.code.rawValue
+			} else if let error {
+				code = (error as NSError).code
+			} else {
+				code = GKError.Code.notAuthenticated.rawValue
+			}
+			log("Game Center sign-in failed (code \(code)): \(error.map { "\($0)" } ?? "not signed in")")
+			for onComplete in waiting { onComplete.callDeferred(Variant(code), nil) }
 			return
 		}
 		if waiting.isEmpty {
