@@ -26,20 +26,11 @@ let OK: Int = 0
 extension Callable: @retroactive @unchecked Sendable {}
 
 // Game Center bridge. Every callable that takes onComplete calls it exactly once, deferred onto Godot's main loop:
-// with OK and its result, or with an error code while the detail goes out on log_message. Nothing GameKit returns is
+// with OK and its result, or with GameKit's own error code while the detail goes out on log_message. Nothing GameKit returns is
 // kept here; GameKit caches and owns that truth, and a copy would go stale and be shared across tasks. All state on
 // this object is touched only on the main actor; unchecked because SwiftGodot's base object is not annotated.
 @Godot
 class GameCenter: RefCounted, @unchecked Sendable {
-	enum GameCenterError: Int, Error {
-		case failedToAuthenticate = 4
-		case failedToFetchAuthData = 5
-		case failedToLoad = 6
-		case failedToSubmit = 7
-		case failedToReport = 8
-		case failedToReset = 9
-	}
-
 	@Signal var logMessage: SignalWithArguments<String>
 	// GameKit signed in a player no authenticate call was waiting for, such as after an account switch made while the
 	// app was in the background. The game asks authenticate again to read who it is.
@@ -76,7 +67,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// onComplete: (error: Int, data: {game_player_id, team_player_id, bundle_id, public_key_url, timestamp, salt, signature})
 	@Callable(autoSnakeCase: true)
 	func generateServerAuthData(onComplete: Callable) {
-		fetch(onComplete, .failedToFetchAuthData) {
+		fetch(onComplete, "Fetching server auth data") {
 			let player = GKLocalPlayer.local
 			let (publicKeyURL, signature, salt, timestamp) = try await player.fetchItemsForIdentityVerificationSignature()
 			var data = VariantDictionary()
@@ -96,7 +87,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// onComplete: (error: Int)
 	@Callable(autoSnakeCase: true)
 	func submitScore(score: Int, leaderboardIDs: [String], onComplete: Callable) {
-		run(onComplete, .failedToSubmit) {
+		run(onComplete, "Submitting score") {
 			try await GKLeaderboard.submitScore(score, context: 0, player: GKLocalPlayer.local, leaderboardIDs: leaderboardIDs)
 		}
 	}
@@ -107,7 +98,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// onComplete: (error: Int)
 	@Callable(autoSnakeCase: true)
 	func reportAchievement(achievementID: String, percentComplete: Double, onComplete: Callable) {
-		run(onComplete, .failedToReport) {
+		run(onComplete, "Reporting achievement") {
 			let achievement = GKAchievement(identifier: achievementID)
 			achievement.percentComplete = percentComplete
 			achievement.showsCompletionBanner = true
@@ -118,7 +109,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// onComplete: (error: Int, achievements: [GameCenterAchievement])
 	@Callable(autoSnakeCase: true)
 	func getAchievements(onComplete: Callable) {
-		fetch(onComplete, .failedToLoad) {
+		fetch(onComplete, "Loading achievements") {
 			var result = VariantArray()
 			for achievement in try await GKAchievement.loadAchievements() {
 				result.append(Variant(GameCenterAchievement(achievement)))
@@ -130,7 +121,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// onComplete: (error: Int, descriptions: [GameCenterAchievementDescription])
 	@Callable(autoSnakeCase: true)
 	func getAchievementDescriptions(onComplete: Callable) {
-		fetch(onComplete, .failedToLoad) {
+		fetch(onComplete, "Loading achievement descriptions") {
 			var result = VariantArray()
 			for description in try await GKAchievementDescription.loadAchievementDescriptions() {
 				result.append(Variant(GameCenterAchievementDescription(description)))
@@ -142,7 +133,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 	// onComplete: (error: Int)
 	@Callable(autoSnakeCase: true)
 	func resetAchievements(onComplete: Callable) {
-		run(onComplete, .failedToReset) {
+		run(onComplete, "Resetting achievements") {
 			try await GKAchievement.resetAchievements()
 		}
 	}
@@ -169,28 +160,44 @@ class GameCenter: RefCounted, @unchecked Sendable {
 
 	// MARK: The only ways a callable answers
 
-	private func run(_ onComplete: Callable, _ failure: GameCenterError, _ work: @escaping @MainActor () async throws -> Void) {
+	private func run(_ onComplete: Callable, _ action: String, _ work: @escaping @MainActor () async throws -> Void) {
 		Task { @MainActor in
 			do {
 				try await work()
 				onComplete.callDeferred(Variant(OK))
 			} catch {
-				log("\(failure): \(error)")
-				onComplete.callDeferred(Variant(failure.rawValue))
+				onComplete.callDeferred(Variant(failed(action, error)))
 			}
 		}
 	}
 
-	private func fetch(_ onComplete: Callable, _ failure: GameCenterError, _ work: @escaping @MainActor () async throws -> Variant) {
+	private func fetch(_ onComplete: Callable, _ action: String, _ work: @escaping @MainActor () async throws -> Variant) {
 		Task { @MainActor in
 			do {
 				let result = try await work()
 				onComplete.callDeferred(Variant(OK), result)
 			} catch {
-				log("\(failure): \(error)")
-				onComplete.callDeferred(Variant(failure.rawValue), nil)
+				onComplete.callDeferred(Variant(failed(action, error)), nil)
 			}
 		}
+	}
+
+	// Every failure answers with the code GameKit gave, so the game reads one code space (GKError, or the underlying
+	// NSError such as a URL error) and never a number of this bridge's own that collides with one of Apple's.
+	@MainActor
+	private func failed(_ action: String, _ error: Error?) -> Int {
+		let code: Int
+		if let gkError = error as? GKError {
+			code = gkError.code.rawValue
+		} else if let error {
+			let nsError = error as NSError
+			// NSError code 0 is a real code in some domains; it must never read as OK.
+			code = nsError.code == OK ? -1 : nsError.code
+		} else {
+			code = GKError.Code.notAuthenticated.rawValue
+		}
+		log("\(action) failed (code \(code)): \(error.map { "\($0)" } ?? "not signed in")")
+		return code
 	}
 
 	private func show(_ onClose: Callable, _ makeScreen: @escaping @MainActor () -> GKGameCenterViewController) {
@@ -224,15 +231,7 @@ class GameCenter: RefCounted, @unchecked Sendable {
 		pendingSignIns = []
 		let local = GKLocalPlayer.local
 		guard error == nil, local.isAuthenticated else {
-			let code: Int
-			if let gkError = error as? GKError {
-				code = gkError.code.rawValue
-			} else if let error {
-				code = (error as NSError).code
-			} else {
-				code = GKError.Code.notAuthenticated.rawValue
-			}
-			log("Game Center sign-in failed (code \(code)): \(error.map { "\($0)" } ?? "not signed in")")
+			let code = failed("Game Center sign-in", error)
 			for onComplete in waiting { onComplete.callDeferred(Variant(code), nil) }
 			return
 		}
