@@ -25,8 +25,8 @@ class Notifications: RefCounted {
 		}
 	}
 
-	// Scheduling without authorization is accepted and never delivered, so the caller need not check first.
-	// Reusing an id replaces the pending request, which keeps at most one reminder per id.
+	// Reusing an id replaces the pending request, which keeps at most one reminder per id. Without authorization iOS
+	// refuses with notificationsNotAllowed, which is the player's answer, so the caller need not ask first.
 	@Callable(autoSnakeCase: true)
 	func schedule(id: String, title: String, body: String, seconds: Double) {
 		guard seconds > 0 else { return }
@@ -37,7 +37,7 @@ class Notifications: RefCounted {
 		let trigger = UNTimeIntervalNotificationTrigger(timeInterval: seconds, repeats: false)
 		let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
 		UNUserNotificationCenter.current().add(request) { error in
-			if let error {
+			if let error, (error as? UNError)?.code != .notificationsNotAllowed {
 				GD.pushError("Notification schedule failed: \(error)")
 			}
 		}
