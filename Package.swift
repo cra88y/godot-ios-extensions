@@ -2,13 +2,13 @@
 
 import PackageDescription
 
-// The plugins the game ships compile under Swift 6, where unsafe sharing across threads is a hard error. Warnings
+// Plugins ported to Swift 6, where unsafe sharing across threads is a hard error. Warnings
 // stay visible but are not fatal: Apple deprecates APIs every year, and a runner's Xcode update must not break a build.
 let strict: [SwiftSetting] = [
 	.swiftLanguageMode(.v6),
 ]
 
-// Upstream plugins the game does not ship, built as upstream left them.
+// Upstream plugins not yet ported, so the compiler does not check their thread use. The game ships these too.
 let legacy: [SwiftSetting] = [
 	.unsafeFlags(["-suppress-warnings"]),
 	.swiftLanguageMode(.v5),
@@ -23,11 +23,6 @@ let package = Package(
 
 	// MARK: Products
 	products: [
-		.library(
-			name: "Bonjour",
-			type: .dynamic,
-			targets: ["Bonjour"]
-		),
 		.library(
 			name: "Display",
 			type: .dynamic,
@@ -70,11 +65,6 @@ let package = Package(
 
 	// MARK: Targets
 	targets: [
-		.target(
-			name: "Bonjour",
-			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
-			swiftSettings: legacy
-		),
 		.target(
 			name: "Display",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],

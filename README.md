@@ -89,12 +89,6 @@ onComplete.callDeferred(Variant(LeaderboardError.failedToLoadEntries.rawValue), 
 - Matchmaking
 - Challenges
 
-**Bonjour**
-- LAN discovery
-  - Listener
-  - Browser (find active listeners)
-  - Endpoint resolution
-
 **InAppPurchase**
 - Get list of products
 - Purchase product
@@ -111,9 +105,6 @@ Basic plugin documentation (for now, feel free to create an issue with a questio
 
 **GameCenter**
 - macOS Support (should mostly work but opening overlays doesn't)
-
-**Bonjour**
-- Bluetooth discovery
 
 **iCloud**
 - Cloud saves

@@ -107,26 +107,6 @@ InAppPurchase : RefCounted
 	method sweep_unfinished_transactions(Callable) -> void
 	signal product_purchased(String, String, String, String)
 	signal product_revoked(String, String, String, String, String)
-LocalNetworkDiscovery : RefCounted
-	method resolve_endpoint(int, Callable) -> void
-	method start(String) -> void
-	method stop() -> void
-	signal device_discovered(String, int, int)
-	signal device_lost(String, int)
-	signal device_updated(String, int, int, int)
-	signal permission_denied()
-LocalNetworkListener : RefCounted
-	method start(String, String, int, int) -> void
-	method stop() -> void
-	signal endpoint_added(String, int, int)
-	signal endpoint_removed(String, int, int)
-	signal permission_denied()
-NetworkMonitor : RefCounted
-	method get_current_status() -> int
-	method start() -> void
-	method stop() -> void
-	method test_local_network_permission(Callable) -> void
-	signal network_status_updated(int)
 Notifications : RefCounted
 	method cancel(String) -> void
 	method request_authorization() -> void
