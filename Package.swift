@@ -53,6 +53,11 @@ let package = Package(
 			type: .dynamic,
 			targets: ["Settings"]
 		),
+		.library(
+			name: "VideoWriter",
+			type: .dynamic,
+			targets: ["VideoWriter"]
+		),
 	],
 
 	// MARK: Dependencies
@@ -94,6 +99,11 @@ let package = Package(
 			name: "Settings",
 			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
 			swiftSettings: legacy
+		),
+		.target(
+			name: "VideoWriter",
+			dependencies: [.product(name: "SwiftGodotRuntime", package: "SwiftGodotBinary")],
+			swiftSettings: strict
 		),
 	]
 )

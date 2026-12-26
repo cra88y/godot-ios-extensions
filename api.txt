@@ -124,3 +124,8 @@ Settings : RefCounted
 	method set_int(String, int) -> void
 	method set_string(String, String) -> void
 	signal value_changed(String)
+VideoWriter : RefCounted
+	method append(int, int, int) -> bool
+	method cancel() -> void
+	method finish(Callable) -> void
+	method start(int, int, int, String) -> bool
