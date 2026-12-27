@@ -1,6 +1,7 @@
 @preconcurrency import AVFoundation
 @preconcurrency import Metal
 import MetalPerformanceShaders
+import Photos
 import SwiftGodotRuntime
 import os
 
@@ -66,6 +67,23 @@ class VideoWriter: RefCounted, @unchecked Sendable {
 		take?.cancel()
 		take = nil
 		refusal = ""
+	}
+
+	// Saves an exported video into the Photos library using add-only authorization, then invokes (ok, error).
+	@Callable(autoSnakeCase: true)
+	func saveToPhotos(path: String, onComplete: Callable) {
+		let url = URL(fileURLWithPath: path)
+		PHPhotoLibrary.requestAuthorization(for: .addOnly) { status in
+			guard status == .authorized || status == .limited else {
+				onComplete.callDeferred(Variant(false), Variant("Photos access was denied. Enable Add Photos in Settings."))
+				return
+			}
+			PHPhotoLibrary.shared().performChanges({
+				PHAssetChangeRequest.creationRequestForAssetFromVideo(atFileURL: url)
+			}) { ok, error in
+				onComplete.callDeferred(Variant(ok), Variant(error?.localizedDescription ?? ""))
+			}
+		}
 	}
 }
 
@@ -185,9 +203,11 @@ private final class Take: @unchecked Sendable {
 			if let sound {
 				while sound.hasMore(before: end), healthy() {
 					sound.feed(before: end)
+					if let soundErr = sound.errorReason { fail(soundErr); break }
 					usleep(Self.poll)
 				}
 				sound.end()
+				if let soundErr = sound.errorReason { fail(soundErr) }
 			}
 			guard healthy() else {
 				done("", discard())
@@ -243,10 +263,12 @@ private final class Take: @unchecked Sendable {
 		// The writer holds back whichever of picture and sound is ahead, so each wait also feeds the other.
 		let ahead = CMTimeAdd(frame.time, CMTime(value: 1, timescale: 1))
 		sound?.feed(before: ahead)
+		if let soundErr = sound?.errorReason { fail(soundErr); return }
 		while !video.isReadyForMoreMediaData {
 			guard healthy() else { return }
 			usleep(Self.poll)
 			sound?.feed(before: ahead)
+			if let soundErr = sound?.errorReason { fail(soundErr); return }
 		}
 		guard healthy() else { return }
 		if !frames.append(frame.buffer, withPresentationTime: frame.time) { fail(Self.reason(writer)) }
@@ -260,8 +282,13 @@ private final class Take: @unchecked Sendable {
 		guard source.width == width, source.height == height else {
 			throw Failure("The frame is \(source.width)x\(source.height), the video \(width)x\(height)")
 		}
-		// An HDR viewport holds linear light, which would save as a dark video.
-		guard source.pixelFormat == .rgba8Unorm else {
+		// Accept rgba8Unorm directly or reinterpret rgba8Unorm_srgb raw bytes without linear darkening.
+		let rawSource: MTLTexture
+		if source.pixelFormat == .rgba8Unorm {
+			rawSource = source
+		} else if source.pixelFormat == .rgba8Unorm_srgb, let view = source.makeTextureView(pixelFormat: .rgba8Unorm) {
+			rawSource = view
+		} else {
 			throw Failure("The frame's pixel format \(source.pixelFormat.rawValue) is not supported")
 		}
 
@@ -290,7 +317,7 @@ private final class Take: @unchecked Sendable {
 			(kCVImageBufferYCbCrMatrixKey, kCVImageBufferYCbCrMatrix_ITU_R_709_2),
 		] { CVBufferSetAttachment(pixels, key, value, .shouldPropagate) }
 
-		toEncoder.encode(commandBuffer: commands, sourceTexture: source, destinationTexture: destination)
+		toEncoder.encode(commandBuffer: commands, sourceTexture: rawSource, destinationTexture: destination)
 		commands.commit()
 		last = frame
 		return Frame(time: time(frame), buffer: pixels, target: target, commands: commands)
@@ -318,6 +345,7 @@ private final class Sound {
 	private let output: AVAssetReaderTrackOutput
 	private var next: CMSampleBuffer?
 	private var ended = false
+	private(set) var errorReason: String?
 
 	init(path: String) throws {
 		let asset = AVURLAsset(url: URL(fileURLWithPath: path))
@@ -355,7 +383,12 @@ private final class Sound {
 			guard input.append(sample) else { return }
 			next = output.copyNextSampleBuffer()
 		}
-		if next == nil { end() }
+		if next == nil {
+			if reader.status == .failed {
+				errorReason = reader.error?.localizedDescription ?? "The sound stream failed while reading"
+			}
+			end()
+		}
 	}
 
 	func end() {

@@ -128,4 +128,5 @@ VideoWriter : RefCounted
 	method append(int, int, int) -> bool
 	method cancel() -> void
 	method finish(Callable) -> void
+	method save_to_photos(String, Callable) -> void
 	method start(int, int, int, String) -> bool
