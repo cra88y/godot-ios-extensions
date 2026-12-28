@@ -131,6 +131,7 @@ VideoReader : RefCounted
 	method get_last_error() -> String
 	method get_width() -> int
 	method open(String) -> bool
+	method pick_video(Callable) -> void
 	method read_frame_rgba(float, int) -> PackedByteArray
 VideoWriter : RefCounted
 	method append(int, int, int) -> bool

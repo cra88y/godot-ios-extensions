@@ -2,7 +2,14 @@
 import CoreMedia
 import CoreVideo
 import Foundation
+import PhotosUI
 import SwiftGodotRuntime
+#if canImport(UIKit)
+import UIKit
+#endif
+import UniformTypeIdentifiers
+
+extension Callable: @retroactive @unchecked Sendable {}
 
 #initSwiftExtension(
 	cdecl: "swift_entry_point",
@@ -70,6 +77,37 @@ class VideoReader: RefCounted, @unchecked Sendable {
 	@Callable(autoSnakeCase: true)
 	func getLastError() -> String { lastError }
 
+	// Opens the native iOS PHPickerViewController (videos only), copies the picked file into Documents/studio_media,
+	// and calls back with (path, error) via callDeferred. No-op error on non-UIKit (macOS check-api) builds.
+	@Callable(autoSnakeCase: true)
+	func pickVideo(onComplete: Callable) {
+		#if canImport(UIKit)
+		DispatchQueue.main.async {
+			guard let scene = UIApplication.shared.connectedScenes
+				.compactMap({ $0 as? UIWindowScene })
+				.first(where: { $0.activationState == .foregroundActive }),
+				let root = scene.windows.first(where: { $0.isKeyWindow })?.rootViewController
+			else {
+				onComplete.callDeferred(Variant(""), Variant("No active window to present photo picker."))
+				return
+			}
+			var top = root
+			while let presented = top.presentedViewController { top = presented }
+			var config = PHPickerConfiguration(photoLibrary: .shared())
+			config.filter = .videos
+			config.selectionLimit = 1
+			config.preferredAssetRepresentationMode = .current
+			let picker = PHPickerViewController(configuration: config)
+			let delegate = VideoPickerDelegate(onComplete: onComplete)
+			picker.delegate = delegate
+			objc_setAssociatedObject(picker, &VideoPickerDelegate.key, delegate, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
+			top.present(picker, animated: true)
+		}
+		#else
+		onComplete.callDeferred(Variant(""), Variant("Native photo picker is iOS-only."))
+		#endif
+	}
+
 	// Returns an RGBA8 PackedByteArray for a decoded frame at timeSeconds, or empty on failure.
 	@Callable(autoSnakeCase: true)
 	func readFrameRgba(timeSeconds: Double, maxSide: Int) -> PackedByteArray {
@@ -107,3 +145,51 @@ class VideoReader: RefCounted, @unchecked Sendable {
 		}
 	}
 }
+
+#if canImport(UIKit)
+private final class VideoPickerDelegate: NSObject, PHPickerViewControllerDelegate, @unchecked Sendable {
+	nonisolated(unsafe) static var key: UInt8 = 0
+	private let onComplete: Callable
+
+	init(onComplete: Callable) {
+		self.onComplete = onComplete
+		super.init()
+	}
+
+	func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+		picker.dismiss(animated: true)
+		guard let provider = results.first?.itemProvider,
+			provider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
+		else {
+			onComplete.callDeferred(Variant(""), Variant(""))
+			return
+		}
+		let callback = self.onComplete
+		provider.loadFileRepresentation(forTypeIdentifier: UTType.movie.identifier) { url, error in
+			if let error {
+				callback.callDeferred(Variant(""), Variant(error.localizedDescription))
+				return
+			}
+			guard let url else {
+				callback.callDeferred(Variant(""), Variant("Video file unavailable."))
+				return
+			}
+			let fm = FileManager.default
+			guard let docs = fm.urls(for: .documentDirectory, in: .userDomainMask).first else {
+				callback.callDeferred(Variant(""), Variant("Documents directory unavailable."))
+				return
+			}
+			let dir = docs.appendingPathComponent("studio_media", isDirectory: true)
+			do {
+				try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+				let ext = url.pathExtension.isEmpty ? "mov" : url.pathExtension
+				let dest = dir.appendingPathComponent("\(UUID().uuidString).\(ext)")
+				try fm.copyItem(at: url, to: dest)
+				callback.callDeferred(Variant(dest.path), Variant(""))
+			} catch {
+				callback.callDeferred(Variant(""), Variant(error.localizedDescription))
+			}
+		}
+	}
+}
+#endif
