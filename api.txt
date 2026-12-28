@@ -124,6 +124,14 @@ Settings : RefCounted
 	method set_int(String, int) -> void
 	method set_string(String, String) -> void
 	signal value_changed(String)
+VideoReader : RefCounted
+	method close() -> void
+	method get_duration() -> float
+	method get_height() -> int
+	method get_last_error() -> String
+	method get_width() -> int
+	method open(String) -> bool
+	method read_frame_rgba(float, int) -> PackedByteArray
 VideoWriter : RefCounted
 	method append(int, int, int) -> bool
 	method cancel() -> void
