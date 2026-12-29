@@ -126,9 +126,10 @@ Settings : RefCounted
 	signal value_changed(String)
 VideoReader : RefCounted
 	method close() -> void
-	method open(String, int, Callable) -> void
+	method open(String, int, bool, Callable) -> void
 	method pick_video(Callable) -> void
 	method read_frame(float, Callable) -> void
+	method read_sound(float, float, Callable) -> void
 VideoWriter : RefCounted
 	method append(int, int, int) -> bool
 	method cancel() -> void

@@ -11,7 +11,7 @@ import SwiftGodotRuntime
 // A Callable only ever leaves this module through callDeferred, which Godot queues under a lock for its main loop.
 extension Callable: @retroactive @unchecked Sendable {}
 
-// Reads a video file for a game that draws it: what it is, then single frames as RGBA8. Nothing here waits. Every
+// Reads a video file for a game that draws it: what it is, then single frames as RGBA8 and its sound. Nothing here waits. Every
 // answer arrives on Godot's main loop, once, with an error that is empty when it worked.
 @Godot
 class VideoReader: RefCounted, @unchecked Sendable {
@@ -23,11 +23,12 @@ class VideoReader: RefCounted, @unchecked Sendable {
 		video?.cancel()
 	}
 
-	// Answers (seconds, width, height, error), sized as the video is shown. Frames come no larger than maxSide.
+	// Answers (seconds, width, height, error), sized as the video is shown. Frames come no larger than maxSide. Exact ones
+	// are the very frame on screen at a moment, for saving; the others are quicker and may be a thirtieth of a second off.
 	@Callable(autoSnakeCase: true)
-	func open(path: String, maxSide: Int, onOpen: Callable) {
+	func open(path: String, maxSide: Int, exact: Bool, onOpen: Callable) {
 		close()
-		let video = Video(path: path, maxSide: maxSide)
+		let video = Video(path: path, maxSide: maxSide, exact: exact)
 		self.video = video
 		Task {
 			do {
@@ -53,6 +54,23 @@ class VideoReader: RefCounted, @unchecked Sendable {
 					Variant(PackedByteArray(frame.pixels)), Variant(frame.width), Variant(frame.height), Variant(""))
 			} catch {
 				onFrame.callDeferred(Variant(PackedByteArray()), Variant(0), Variant(0), Variant("\(error)"))
+			}
+		}
+	}
+
+	// Answers (samples, error) for that stretch: 16 bit stereo at 48000 a second, and none at all for a silent video.
+	@Callable(autoSnakeCase: true)
+	func readSound(from: Double, to: Double, onSound: Callable) {
+		guard let video else {
+			onSound.callDeferred(Variant(PackedByteArray()), Variant("No video is open"))
+			return
+		}
+		Task.detached(priority: .userInitiated) {
+			do {
+				let samples = try await video.sound(from: from, to: to)
+				onSound.callDeferred(Variant(PackedByteArray(samples)), Variant(""))
+			} catch {
+				onSound.callDeferred(Variant(PackedByteArray()), Variant("\(error)"))
 			}
 		}
 	}
@@ -87,13 +105,13 @@ private final class Video: @unchecked Sendable {
 	private let asset: AVURLAsset
 	private let frames: AVAssetImageGenerator
 
-	init(path: String, maxSide: Int) {
+	init(path: String, maxSide: Int, exact: Bool) {
 		asset = AVURLAsset(url: URL(fileURLWithPath: path))
 		frames = AVAssetImageGenerator(asset: asset)
 		frames.appliesPreferredTrackTransform = true
 		frames.maximumSize = CGSize(width: maxSide, height: maxSide)
-		// Within a frame at 30 a second; exact would decode from the last keyframe every time.
-		let near = CMTime(value: 1, timescale: 30)
+		// Exact decodes from the last keyframe every time.
+		let near = exact ? .zero : CMTime(value: 1, timescale: 30)
 		frames.requestedTimeToleranceBefore = near
 		frames.requestedTimeToleranceAfter = near
 	}
@@ -125,6 +143,43 @@ private final class Video: @unchecked Sendable {
 		}
 		guard drawn else { throw Failure("No memory for a \(width)x\(height) frame") }
 		return (pixels, width, height)
+	}
+
+	func sound(from: Double, to: Double) async throws -> [UInt8] {
+		guard let track = try await asset.loadTracks(withMediaType: .audio).first else { return [] }
+		let (rate, frameBytes) = (48000.0, 4)
+		let start = max(0, from)
+		let length = max(0, Int(((to - start) * rate).rounded()))
+		guard length > 0 else { return [] }
+		let reader = try AVAssetReader(asset: asset)
+		reader.timeRange = CMTimeRange(
+			start: CMTime(seconds: start, preferredTimescale: 48000), duration: CMTime(value: CMTimeValue(length), timescale: 48000))
+		let output = AVAssetReaderTrackOutput(
+			track: track,
+			outputSettings: [
+				AVFormatIDKey: kAudioFormatLinearPCM, AVSampleRateKey: rate, AVNumberOfChannelsKey: 2, AVLinearPCMBitDepthKey: 16,
+				AVLinearPCMIsFloatKey: false, AVLinearPCMIsBigEndianKey: false, AVLinearPCMIsNonInterleaved: false,
+			])
+		output.alwaysCopiesSampleData = false
+		guard reader.canAdd(output) else { throw Failure("The sound of \(asset.url.lastPathComponent) can't be read") }
+		reader.add(output)
+		guard reader.startReading() else { throw reader.error ?? Failure("The sound can't be read") }
+		var samples = [UInt8](repeating: 0, count: length * frameBytes)
+		while let buffer = output.copyNextSampleBuffer() {
+			guard let block = CMSampleBufferGetDataBuffer(buffer) else { continue }
+			// Put where it says it belongs: sound can start after the picture does, and the first buffer before what was asked.
+			let at = Int(((CMSampleBufferGetPresentationTimeStamp(buffer).seconds - start) * rate).rounded()) * frameBytes
+			let skip = max(0, -at)
+			let count = min(CMBlockBufferGetDataLength(block) - skip, samples.count - max(0, at))
+			guard count > 0 else { continue }
+			let copied = samples.withUnsafeMutableBytes { memory -> OSStatus in
+				guard let base = memory.baseAddress else { return kCMBlockBufferBadPointerParameterErr }
+				return CMBlockBufferCopyDataBytes(block, atOffset: skip, dataLength: count, destination: base + max(0, at))
+			}
+			guard copied == kCMBlockBufferNoErr else { throw Failure("The sound could not be copied (\(copied))") }
+		}
+		guard reader.status == .completed else { throw reader.error ?? Failure("The sound stopped short") }
+		return samples
 	}
 
 	func cancel() { frames.cancelAllCGImageGeneration() }
