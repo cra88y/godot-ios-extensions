@@ -69,6 +69,13 @@ class VideoWriter: RefCounted, @unchecked Sendable {
 		refusal = ""
 	}
 
+	// ProcessInfo.ThermalState: 0 nominal, 1 fair, 2 serious, 3 critical. A slow save is the phone's heat as often as ours.
+	@Callable(autoSnakeCase: true)
+	func getThermalState() -> Int { ProcessInfo.processInfo.thermalState.rawValue }
+
+	@Callable(autoSnakeCase: true)
+	func isLowPower() -> Bool { ProcessInfo.processInfo.isLowPowerModeEnabled }
+
 	// Saves an exported video into the Photos library using add-only authorization, then invokes (ok, error).
 	@Callable(autoSnakeCase: true)
 	func saveToPhotos(path: String, onComplete: Callable) {

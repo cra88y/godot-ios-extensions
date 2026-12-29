@@ -137,5 +137,7 @@ VideoWriter : RefCounted
 	method append(int, int, int) -> bool
 	method cancel() -> void
 	method finish(Callable) -> void
+	method get_thermal_state() -> int
+	method is_low_power() -> bool
 	method save_to_photos(String, Callable) -> void
 	method start(int, int, int, String) -> bool

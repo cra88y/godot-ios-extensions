@@ -45,14 +45,50 @@ class VideoReader: RefCounted, @unchecked Sendable {
 		gen.requestedTimeToleranceAfter = CMTime(seconds: 0.03, preferredTimescale: 600)
 		self.asset = asset
 		self.generator = gen
-		self.durationSeconds = CMTimeGetSeconds(asset.duration)
-		if let track = asset.tracks(withMediaType: .video).first {
-			let transformed = track.naturalSize.applying(track.preferredTransform)
-			self.width = Int(abs(transformed.width).rounded())
-			self.height = Int(abs(transformed.height).rounded())
+		switch Self.facts(of: asset) {
+		case .success(let facts):
+			self.durationSeconds = facts.seconds
+			self.width = Int(abs(facts.shown.width).rounded())
+			self.height = Int(abs(facts.shown.height).rounded())
+			self.lastError = ""
+			return durationSeconds.isFinite && durationSeconds > 0
+		case .failure(let error):
+			close()
+			lastError = "\(error)"
+			return false
 		}
-		self.lastError = ""
-		return durationSeconds.isFinite && durationSeconds > 0
+	}
+
+	private struct Facts: Sendable {
+		var seconds = 0.0
+		var shown = CGSize.zero
+	}
+
+	// Written once by the task before it signals, and read only after the wait.
+	private final class Answer: @unchecked Sendable {
+		var result: Result<Facts, Error> = .success(Facts())
+	}
+
+	// AVFoundation only answers asynchronously and open answers its caller, so this waits. The task runs off Godot's
+	// thread and needs nothing from it, so the wait cannot hold up what it waits for.
+	private static func facts(of asset: AVURLAsset) -> Result<Facts, Error> {
+		let answer = Answer()
+		let done = DispatchSemaphore(value: 0)
+		Task.detached {
+			do {
+				var facts = Facts(seconds: try await asset.load(.duration).seconds)
+				if let track = try await asset.loadTracks(withMediaType: .video).first {
+					let (size, turn) = try await track.load(.naturalSize, .preferredTransform)
+					facts.shown = size.applying(turn)
+				}
+				answer.result = .success(facts)
+			} catch {
+				answer.result = .failure(error)
+			}
+			done.signal()
+		}
+		done.wait()
+		return answer.result
 	}
 
 	@Callable(autoSnakeCase: true)
